@@ -1143,6 +1143,7 @@
   <button type="button" class="hdr-tour hidden" id="btn-tour" onclick="openTourMenu(event)" title="Samouczek — jak korzystać z INDEX">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M12 16v4M8 20h8"/><path d="M10 7.5v5l4.2-2.5z" fill="currentColor" stroke="none"/></svg>
   </button>
+  <button type="button" class="hdr-tour hidden" id="btn-kuna" onclick="goKuna()" title="KUNA — produkcja (to samo konto)"><b style="font:800 1rem 'Segoe UI',Arial;line-height:1">K</b></button>
   <div class="avatar hidden" id="avatar" onclick="toggleUserMenu(event)"></div>
   <div class="header-author" data-noi18n>Powered by<br>Gólecki</div>
 </header>
@@ -2319,6 +2320,10 @@ const isAdmin = () => !!(S.me && S.me.admin) && (!S.tour || !!S.tour.pro);
 // funkcje włączane per konto w panelu użytkowników (u.features): domyślnie Ultra Frame mają wszyscy poza podglądem, Offset Wizard — administratorzy
 const FEATS = [['uf', 'Ultra Frame', u => !u.viewer], ['ow', 'Offset Wizard', u => !!u.admin]];
 const CREATURES = [['alpaca', '🦙 Alpaka (stroje sezonowe)'], ['avengers', '🦸 Avengersi (losowo: Iron Man, Kapitan Ameryka, Thor, Hulk, Czarna Wdowa, Spider-Man)'], ['goku', '🐉 Son Goku (Dragon Ball)'], ['none', '🚫 Brak biegającego stworka']];
+// KUNA (organizacja produkcji, repo kuna): dostęp i funkcja zapisane w koncie, pole `kuna` {on, boss, role, alias}
+const KUNA_ROLES = [['boss', 'Kierownik'], ['cad', 'Rysownik CAD'], ['panel', 'Panelówka'], ['cnc', 'CNC'], ['lak', 'Lakiernik']];
+const hasKuna = u => !!u && !u.viewer && (!!u.admin || !!(u.kuna && u.kuna.on));
+function goKuna() { location.href = '../kuna/' + (TEST ? '?test' : ''); }
 const featOf = (u, k) => { const v = u && u.features && u.features[k], f = FEATS.find(x => x[0] === k); return typeof v === 'boolean' ? v : !!(u && f && f[2](u)); };
 const featOn = k => featOf(S.me, k) && !(k === 'ow' && S.tour && !S.tour.pro);
 const creatureOf = u => { const c = u && u.features && u.features.creature; return CREATURES.some(x => x[0] === c) ? c : 'alpaca'; };
@@ -2398,6 +2403,7 @@ function enterApp(u) {
   renderMyAvatar();
   $('avatar').classList.remove('hidden');
   if (!u.viewer) $('btn-tour').classList.remove('hidden');
+  if (hasKuna(u)) $('btn-kuna').classList.remove('hidden');
   document.body.classList.add('logged');
   toggleSide(sideState.open);
   toggleLog(logState.open);
@@ -12697,7 +12703,7 @@ function openUsersPanel() {
         <td><span class="avatar-sm" style="background:${u.color}">${esc(u.login.slice(0, 3))}</span></td>
         <td><b>${esc(u.login)}</b></td><td>${esc(u.name || '')}</td><td>${esc(u.company || '')}</td>
         <td>${u.admin ? '👑 administrator' : u.viewer ? '👁 tylko podgląd' : 'użytkownik'}</td>
-        <td>${u.viewer ? '<span style="color:var(--gray)">—</span>' : `<button class="btn btn-sm" data-feat="${u.id}" title="Włącz lub wyłącz funkcje tego konta">⚙ ${FEATS.filter(f => featOf(u, f[0])).map(f => f[0] === 'uf' ? 'UF' : 'OW').join(' · ') || 'brak'} · ${esc(CREATURES.find(c => c[0] === creatureOf(u))[1].split(' ')[0])}</button>`}</td>
+        <td>${u.viewer ? '<span style="color:var(--gray)">—</span>' : `<button class="btn btn-sm" data-feat="${u.id}" title="Włącz lub wyłącz funkcje tego konta">⚙ ${FEATS.filter(f => featOf(u, f[0])).map(f => f[0] === 'uf' ? 'UF' : 'OW').concat(hasKuna(u) ? [u.kuna && u.kuna.boss ? 'Kuna kier.' : 'Kuna'] : []).join(' · ') || 'brak'} · ${esc(CREATURES.find(c => c[0] === creatureOf(u))[1].split(' ')[0])}</button>`}</td>
         <td>${u.passHash ? '✓ ustawione' : noPassUser(u) ? 'bez hasła' : '<span class="tag-warn">brak — konto nieaktywne</span>'}</td>
         <td style="white-space:nowrap;text-align:right">
           ${FIXED_VIEWERS.includes(u.id) ? '' : `<button class="btn btn-sm" data-pass="${u.id}">Ustaw hasło</button>`}
@@ -12740,13 +12746,19 @@ function openFeaturesDialog(id, after) {
   const u = userById(id); if (!u) return;
   const m = openModal({ title: 'Funkcje konta ' + esc(u.login), body: `
     ${FEATS.map(f => `<label style="display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);cursor:pointer"><input type="checkbox" data-ft="${f[0]}" ${featOf(u, f[0]) ? 'checked' : ''}><span><b>${f[1]}</b>${f[2](u) ? '' : ' <span style="color:var(--gray);font-size:.78rem">(domyślnie wyłączone dla tej roli)</span>'}</span></label>`).join('')}
-    <div class="fld" style="margin-top:14px"><label>Biegający stworek</label><select id="ft-cr">${CREATURES.map(c => `<option value="${c[0]}" ${creatureOf(u) === c[0] ? 'selected' : ''}>${esc(c[1])}</option>`).join('')}</select></div>`,
+    <div class="fld" style="margin-top:14px"><label>Biegający stworek</label><select id="ft-cr">${CREATURES.map(c => `<option value="${c[0]}" ${creatureOf(u) === c[0] ? 'selected' : ''}>${esc(c[1])}</option>`).join('')}</select></div>
+    <div style="margin-top:16px;padding-top:12px;border-top:2px solid var(--line)"><div style="font-weight:800;margin-bottom:4px">KUNA — produkcja</div>
+      <label style="display:flex;gap:10px;align-items:center;padding:6px 0;cursor:pointer"><input type="checkbox" id="ft-kuna" ${hasKuna(u) ? 'checked' : ''} ${u.admin ? 'disabled' : ''}><span><b>Kuna</b>${u.admin ? ' <span style="color:var(--gray);font-size:.78rem">(administrator ma zawsze)</span>' : ''}</span></label>
+      <label style="display:flex;gap:10px;align-items:center;padding:6px 0;cursor:pointer"><input type="checkbox" id="ft-kboss" ${u.kuna && u.kuna.boss ? 'checked' : ''}><span><b>Kuna kierownik</b> <span style="color:var(--gray);font-size:.78rem">(kolejność zleceń, maszyny, ludzie)</span></span></label>
+      <div class="row2"><div class="fld"><label>Funkcja na produkcji</label><select id="ft-krole"><option value="">—</option>${KUNA_ROLES.map(r => `<option value="${r[0]}" ${u.kuna && u.kuna.role === r[0] ? 'selected' : ''}>${r[1]}</option>`).join('')}</select></div>
+        <div class="fld"><label>Nazwa w plikach z CAD</label><input type="text" id="ft-kalias" value="${esc((u.kuna && u.kuna.alias) || '')}" placeholder="np. YARO"></div></div></div>`,
     footer: '<button class="btn" data-c>Anuluj</button><button class="btn btn-solid" id="ft-ok">Zapisz</button>' });
   m.el.querySelector('[data-c]').onclick = () => m.close();
   $('ft-ok').onclick = async () => {
     const features = { creature: $('ft-cr').value };
     m.el.querySelectorAll('[data-ft]').forEach(i => features[i.dataset.ft] = i.checked);
-    await DB.set(C_USERS, id, { login: u.login, features }, true);
+    const kuna = { ...(u.kuna || {}), on: u.admin ? true : $('ft-kuna').checked, boss: $('ft-kboss').checked, role: $('ft-krole').value, alias: $('ft-kalias').value.trim().toUpperCase() };
+    await DB.set(C_USERS, id, { login: u.login, features, kuna }, true);
     await reloadUsers();
     if (S.me && S.me.id === id) { S.me = userById(id); applyFeatures(); if (S.project) renderProjectHeader(); else goHome(); }
     m.close(); toast('Zapisano funkcje konta ' + u.login, 'success'); after && after();
