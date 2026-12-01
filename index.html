@@ -10839,8 +10839,8 @@ function ufProduction() {
     const fp = ufFloorPlan(d.stand.L, d.stand.D, ufFpDir()), bn = `płyta ${ufLen(UF_FPB[0])} × ${ufLen(UF_FPB[1])}`, kk = ufFpKinds(fp, fp.grain), gr = fp.grain, grTxt = gr ? ` · ${UF_GRAIN_TXT[gr]}, płyt nie obracano` : '', pd = p => gr === 'v' ? [p.ph, p.pw] : gr === 'h' ? [p.pw, p.ph] : [Math.max(p.pw, p.ph), Math.min(p.pw, p.ph)];
     if (fp.full.length) add(6, `A · ${bn} — cała`, 'bez cięcia', 'plain', fp.full.length);
     const pat = new Map();
-    fp.boards.forEach(b => { const ps = b.pieces.slice().sort((x, y) => y.pw * y.ph - x.pw * x.ph).map(p => `${kk.letter(p)}: ${ufLen(pd(p)[0])} × ${ufLen(pd(p)[1])}`).join(' + '), k = ps + '|' + b.pieces.length; const r = pat.get(k) || { ps, n: 0 }; r.n++; pat.set(k, r); });
-    pat.forEach(r => add(6, `${bn} — do pocięcia`, `kawałki: ${r.ps}`, 'plain', r.n));
+    fp.boards.forEach(b => { const ps = b.pieces.slice().sort((x, y) => y.pw * y.ph - x.pw * x.ph).map(p => `${kk.letter(p)}: ${ufLen(pd(p)[0])} × ${ufLen(pd(p)[1])}`).join(' + '), k = ps + '|' + b.pieces.length; const r = pat.get(k) || { ps, n: 0, cnt: b.pieces.length }; r.n++; pat.set(k, r); });
+    pat.forEach(r => add(6, 'Do pocięcia', `kawałki: ${r.ps}${r.n > 1 ? ' (taki układ na ' + r.n + ' płytach)' : ''}`, 'plain', r.n * r.cnt));      // po prawej liczba kawałków, nie płyt
     if (fp.total) {     // okleina: zsumowany obwód każdej formatki (całe płyty + pocięte kawałki)
       const per = t => 2 * (t.w + t.h), mFull = fp.full.reduce((a, t) => a + per(t), 0), mCut = fp.pieces.reduce((a, t) => a + per(t), 0);
       add(6, 'Razem okleiny podłogi — obwód wszystkich formatek', `całe płyty: ${fp.full.length} × ${numPL(per({ w: UF_FPB[0], h: UF_FPB[1] }) / 1000)} m = ${numPL(mFull / 1000)} m · pocięte kawałki (${fp.pieces.length} szt.): ${numPL(mCut / 1000)} m`, 'plain').val = numPL((mFull + mCut) / 1000) + ' m';
