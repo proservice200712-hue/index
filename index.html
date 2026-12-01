@@ -45,6 +45,9 @@
   .uf-bar button:disabled { opacity: .5; cursor: default; }
   .uf-bar .uf-go { background: #38a169; border-color: #2f855a; color: #fff; }
   #uf-meas.on { background: #d53f8c; border-color: #b83280; color: #fff; }
+  #uf-snap { position: relative; }
+  #uf-snap.off { opacity: .55; }
+  #uf-snap.off::after { content: ''; position: absolute; left: 22%; right: 22%; top: 50%; border-top: 2.5px solid #e53e3e; transform: rotate(-45deg); }
   .uf-bar .uf-lay { background: #3182ce; border-color: #2b6cb0; }
   .uf-bar .uf-link { background: #805ad5; border-color: #6b46c1; }
   .uf-bar .uf-link.on { background: #d69e2e; border-color: #b7791f; box-shadow: 0 0 0 2px #fff, 0 0 0 4px #d69e2e; }
@@ -1225,7 +1228,7 @@
       <div id="uf-pane" class="hidden">
         <div class="uf-bar">
           <span class="uf-grp"><button type="button" id="uf-prod" title="Produkcja: zestawienie użytych ścianek — formatki standardowe, połówki, dostawki i ścianki nietypowe, z podziałem na obite jednostronnie / dwustronnie">🏭 Produkcja</button><button type="button" id="uf-tech" class="hidden" title="Rys-tech: rysunek techniczny z siatką i wymiarami — widok z góry (duży), front i bok od alejki. Do pobrania jako PNG albo do wydruku.">📐 Rys-tech</button><button type="button" id="uf-max" class="hidden" title="Eksport do 3ds Max (administrator): plik .index3d (ścianki, drzwi, podłoga, płaszczyzny grafik z UV i adresami tekstur). W Maxie: ikona „INDEX 3D” (skrypt Zainstaluj_INDEX3D.ms) wczytuje model i nakłada tekstury na sloty materiałów.">⬇ 3ds Max</button><button type="button" id="uf-sketch" class="hidden" title="Rysowanie: narysuj ściany kreską (zielona = ściany, zaplecze, pokoje; żółta = drzwi), a program ułoży z nich moduły 99,5 i 49,75. K-Frame: moduły 99,5 i 49,7; EasyFrame: moduły 99,2 i 49,6 + słupki w narożnikach i na stykach. Dostępne na początku, gdy na planie nie ma jeszcze ścianek.">✎ Rysowanie</button></span>
-          <span class="uf-grp"><button type="button" id="uf-zo" title="Pomniejsz (−, kółko myszy)">−</button><span id="uf-zl" class="uf-zl">100%</span><button type="button" id="uf-zi" title="Powiększ (+, kółko myszy)">＋</button><button type="button" id="uf-zf" title="Dopasuj do okna (F)">⤢</button><button type="button" id="uf-meas" title="Miarka: kliknij dwa punkty na planie — pokaże się ich odległość (przyciąga do narożników ścianek i stoiska). Shift przy klikaniu przełącza skos ↔ poziom/pion. Esc kończy.">📏</button><button type="button" id="uf-measm" class="hidden" title="Tryb miarki: po skosie (dowolna linia) albo poziom/pion (linia blokuje się na bliższej osi). Shift = chwilowo odwrotnie."></button></span>
+          <span class="uf-grp"><button type="button" id="uf-zo" title="Pomniejsz (−, kółko myszy)">−</button><span id="uf-zl" class="uf-zl">100%</span><button type="button" id="uf-zi" title="Powiększ (+, kółko myszy)">＋</button><button type="button" id="uf-zf" title="Dopasuj do okna (F)">⤢</button><button type="button" id="uf-meas" title="Miarka: kliknij dwa punkty na planie — pokaże się ich odległość (przyciąga do narożników ścianek i stoiska). Shift przy klikaniu przełącza skos ↔ poziom/pion. Esc kończy.">📏</button><button type="button" id="uf-measm" class="hidden" title="Tryb miarki: po skosie (dowolna linia) albo poziom/pion (linia blokuje się na bliższej osi). Shift = chwilowo odwrotnie."></button><button type="button" id="uf-snap" title="Przyciąganie klocków: włączone — klocek przyciąga się do końców i boków innych ścianek, krawędzi stoiska i siatki 5 cm. Kliknij, aby wyłączyć (klocki ustawiają się swobodnie, co 1 cm)">🧲</button></span>
           <span class="uf-grp"><button type="button" id="uf-sysb" title="System ram: EasyFrame (aluminium E80) albo K-Frame (kratownica z kantówek). Zmiana czyści ułożone ścianki."></button></span>
           <span class="uf-grp"><button type="button" id="uf-undo" title="Cofnij (Ctrl+Z)">⟲</button><button type="button" id="uf-del" title="Usuń zaznaczony klocek (Backspace)">⌫</button></span>
           <span class="uf-grp"><label title="O ile przesuwają strzałki przy zaznaczonej ściance (Ctrl = 10×; domyślnie przesuwa się cała ścianka — wszystkie sklejone moduły; Shift = tylko zaznaczony moduł)">Krok strzałek <input type="text" inputmode="decimal" id="uf-step" value="10" autocomplete="off" title="Krok w mm — można ułamki, np. 0,1"> mm</label></span>
@@ -9049,9 +9052,11 @@ function ufFpLegend(fp) {          // legenda liter formatek: kolorowy znaczek, 
   return h ? `<div style="margin-top:5px;line-height:1.5">${h}</div>` : '';
 }
 // wymiary stoiska w polach „dł.” i „gł.” — w metrach tylko dla administratora KG (poza samouczkiem)
+const ufSnapOn = () => { if (UF.snapOff === undefined) { try { UF.snapOff = localStorage.getItem('INDEX_UFSNAP') === '0'; } catch (e) { UF.snapOff = false; } } return !UF.snapOff; };       // przyciąganie klocków: pamiętane w przeglądarce
 const ufStandM = () => !!(S.me && S.me.id === 'kg' && !S.tour);
 function ufSyncBar() {
   const d = UF.d, st = d.stand; if (!$('uf-h')) return;
+  $('uf-snap').classList.toggle('on', ufSnapOn()); $('uf-snap').classList.toggle('off', !ufSnapOn()); $('uf-snap').title = ufSnapOn() ? 'Przyciąganie: WŁĄCZONE — klocek przyciąga się do końców i boków innych ścianek, krawędzi stoiska i siatki 5 cm. Kliknij, aby wyłączyć (klocki ustawiają się swobodnie, co 1 cm)' : 'Przyciąganie: WYŁĄCZONE — klocki ustawiają się swobodnie (co 1 cm). Kliknij, aby włączyć';
   $('uf-meas').classList.toggle('on', !!UF.measOn); $('uf-measm').classList.toggle('hidden', !UF.measOn); $('uf-measm').textContent = UF.measMode === 'o' ? '↔ poziom/pion' : '↗ po skosie';
   $('uf-tech').classList.remove('hidden');          // Rys-tech: K-Frame i EasyFrame
   $('uf-max').classList.toggle('hidden', !isAdmin());          // plik .index3d — tylko administrator             // „Rys-tech” — tylko K-Frame
@@ -9849,6 +9854,11 @@ function ufFaceSnap(piece, wx, wy, skip, geo) {
   return { piece: { ...piece, len: piece.len0 || piece.len, dir, x: hz ? t : fc, y: hz ? fc : t }, face: { hz, fc, a, b } };
 }
 function ufSnap(piece, wx, wy, skip, grab) {
+  if (!ufSnapOn()) {       // przyciąganie wyłączone: klocek leży tam, gdzie go puścisz (co 1 cm), bez zaczepów, krawędzi i lic
+    const pc = { ...piece, len: piece.len0 || piece.len }, sn1 = v => Math.round(v / 10) * 10;
+    if (grab) return { piece: { ...pc, x: sn1(grab.x + wx - grab.px), y: sn1(grab.y + wy - grab.py) }, an: null };
+    const dv = UF_DIR[pc.dir || 0], L = pc.len; return { piece: { ...pc, dir: pc.dir || 0, x: sn1(wx - dv[0] * L / 2), y: sn1(wy - dv[1] * L / 2) }, an: null };
+  }
   const geo = ufGeom(UF.d), anchors = ufAnchors(geo.parts, skip), thr = 60 / UF.tr.s;
   let an = null, best = thr;
   anchors.forEach(a => { const dd = Math.hypot(a.x - wx, a.y - wy); if (dd < best) { best = dd; an = a; } });
@@ -9886,9 +9896,9 @@ function ufDragMove(e) {
     if (!dr.moved) { dr.moved = true; ufPush(); dr.o0 = { x: p.x, y: p.y, dir: p.dir, len: p.len, len0: p.len0 }; }
     const geo = ufGeom(UF.d), thr = 40 / UF.tr.s;
     const cands = geo.parts.filter(q => q.op.id !== dr.id).flatMap(ufCorners).concat([[0, 0], [UF.d.stand.L, 0], [UF.d.stand.L, UF.d.stand.D], [0, UF.d.stand.D]]);
-    let best = null, bd = thr; cands.forEach(c => { const dd = Math.hypot(c[0] - wx, c[1] - wy); if (dd < bd) { bd = dd; best = c; } });
+    let best = null, bd = ufSnapOn() ? thr : 0; cands.forEach(c => { const dd = Math.hypot(c[0] - wx, c[1] - wy); if (dd < bd) { bd = dd; best = c; } });
     let tx = best ? best[0] : Math.round(wx / 10) * 10, ty = best ? best[1] : Math.round(wy / 10) * 10;
-    if (!best && ufK()) {   // K-Frame: bez narożnika w zasięgu — narożnik przyciąga się do linii granic stoiska i do lic innych modułów (osobno w poziomie i w pionie)
+    if (!best && ufK() && ufSnapOn()) {   // K-Frame: bez narożnika w zasięgu — narożnik przyciąga się do linii granic stoiska i do lic innych modułów (osobno w poziomie i w pionie)
       const st = UF.d.stand, oth = geo.parts.filter(q => q.op.id !== dr.id), near = (arr, v) => arr.reduce((m, a) => Math.abs(a - v) < Math.abs(m - v) ? a : m, Infinity);
       const nx = near([0, st.L].concat(oth.flatMap(q => [q.x0, q.x1])), wx), ny = near([0, st.D].concat(oth.flatMap(q => [q.y0, q.y1])), wy);
       if (Math.abs(nx - wx) < thr) tx = nx; if (Math.abs(ny - wy) < thr) ty = ny;
@@ -9911,7 +9921,7 @@ function ufDragMove(e) {
     dr.over = over;
     if (over) { const r = ufSnap(dr.op, wx, wy, null, null); ufFit(r.piece); dr.ghost = r.piece; dr.an = r.an; dr.face = r.face || null; } else { dr.ghost = null; dr.an = null; dr.face = null; }
   } else if (dr.grp.size > 1) { // cała ścianka: przesunięcie bez zaczepów
-    const sn = v => Math.round(v / 50) * 50, dx = sn(wx - dr.wx0), dy = sn(wy - dr.wy0);
+    const gs = ufSnapOn() ? 50 : 10, sn = v => Math.round(v / gs) * gs, dx = sn(wx - dr.wx0), dy = sn(wy - dr.wy0);
     UF.d.pieces.forEach(p => { if (dr.grp.has(p.id)) { const o = dr.orig.get(p.id); p.x = o.x + dx; p.y = o.y + dy; ufFit(p); } });
   } else {
     const p = ufFind(dr.id), o = dr.orig.get(dr.id), r = ufSnap({ ...p, x: o.x, y: o.y, dir: o.dir }, wx, wy, dr.grp, { x: o.x, y: o.y, px: dr.wx0, py: dr.wy0 });
@@ -11423,7 +11433,7 @@ async function closeUltraFrame() {
       UF.d.pvx = cx - 0.5 - (cx - 0.5 - (UF.d.pvx || 0)) * k; UF.d.pvy = cy - 0.5 - (cy - 0.5 - (UF.d.pvy || 0)) * k; UF.d.zoom = z1; ufPreview(); clearTimeout(UF.tmr); UF.tmr = setTimeout(ufSave, 800);
     }, { passive: false });
   }
-  $('uf-go').onclick = () => ufGenerate('photos'); $('uf-lay').onclick = () => ufGenerate('layout'); $('uf-link').onclick = ufLinkToggle; $('uf-fdraw').onclick = e => { e.preventDefault(); e.stopPropagation(); ufFdToggle(); }; $('uf-fpoly-reset').onclick = () => { ufPush(); delete UF.d.fpoly; ufFpMemo = null; ufFpMemoP = null; ufChanged(); }; $('uf-meas').onclick = ufMeasToggle; $('uf-measm').onclick = () => { UF.measMode = UF.measMode === 'o' ? 'd' : 'o'; ufSyncBar(); ufDraw(true); }; $('uf-tech').onclick = ufTechOpen; $('uf-max').onclick = ufExportMax; $('uf-x').onclick = closeUltraFrame; $('uf-prod').onclick = ufProductionOpen; ufSkInit();
+  $('uf-go').onclick = () => ufGenerate('photos'); $('uf-lay').onclick = () => ufGenerate('layout'); $('uf-link').onclick = ufLinkToggle; $('uf-fdraw').onclick = e => { e.preventDefault(); e.stopPropagation(); ufFdToggle(); }; $('uf-fpoly-reset').onclick = () => { ufPush(); delete UF.d.fpoly; ufFpMemo = null; ufFpMemoP = null; ufChanged(); }; $('uf-meas').onclick = ufMeasToggle; $('uf-snap').onclick = () => { UF.snapOff = ufSnapOn(); try { localStorage.setItem('INDEX_UFSNAP', UF.snapOff ? '0' : '1'); } catch (e) {} ufSyncBar(); toast(UF.snapOff ? 'Przyciąganie wyłączone — klocki ustawiają się swobodnie (co 1 cm)' : 'Przyciąganie włączone', '', 2500); }; $('uf-measm').onclick = () => { UF.measMode = UF.measMode === 'o' ? 'd' : 'o'; ufSyncBar(); ufDraw(true); }; $('uf-tech').onclick = ufTechOpen; $('uf-max').onclick = ufExportMax; $('uf-x').onclick = closeUltraFrame; $('uf-prod').onclick = ufProductionOpen; ufSkInit();
   $('uf-cus-b').onclick = () => {
     const v = toMM($('uf-cus').value);
     if (!(v >= 100 && v <= 2000)) return toast(`Podaj szerokość ścianki od ${lenPL(100)} do ${lenPL(2000)} ${UNIT()}`, 'error');
