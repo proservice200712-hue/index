@@ -12696,6 +12696,10 @@ async function exportDoc(w, mode, v, lang = LANG) {
 // =====================================================================
 //  PANELE ADMINA: użytkownicy, typy elementów
 // =====================================================================
+// Hasła w bazie są tylko skrótami (nie do odczytania). Hasła ustawione z tego panelu administrator widzi w tabeli — zapamiętane tylko w tej przeglądarce (nie w bazie).
+const PWMEM_KEY = 'INDEX_PWMEM';
+const pwMemGet = () => { try { return JSON.parse(localStorage.getItem(PWMEM_KEY) || '{}') || {}; } catch (e) { return {}; } };
+const pwMemSet = (id, p) => { try { const m = pwMemGet(); if (p) m[id] = p; else delete m[id]; localStorage.setItem(PWMEM_KEY, JSON.stringify(m)); } catch (e) {} };
 function openUsersPanel() {
   const m = openModal({ title: '👥 Użytkownicy INDEX', wide: true, body: '<div id="up-body"></div>',
     footer: '<button class="btn" data-c>Zamknij</button>' });
@@ -12708,7 +12712,7 @@ function openUsersPanel() {
         <td><b>${esc(u.login)}</b></td><td>${esc(u.name || '')}</td><td>${esc(u.company || '')}</td>
         <td>${u.admin ? '👑 administrator' : u.viewer ? '👁 tylko podgląd' : 'użytkownik'}</td>
         <td>${u.viewer ? '<span style="color:var(--gray)">—</span>' : `<button class="btn btn-sm" data-feat="${u.id}" title="Włącz lub wyłącz funkcje tego konta">⚙ ${FEATS.filter(f => featOf(u, f[0])).map(f => f[0] === 'uf' ? 'UF' : 'OW').concat(hasKuna(u) ? [u.kuna && u.kuna.boss ? 'Kuna kier.' : 'Kuna'] : []).join(' · ') || 'brak'} · ${esc(CREATURES.find(c => c[0] === creatureOf(u))[1].split(' ')[0])}</button>`}</td>
-        <td>${u.passHash ? '✓ ustawione' : noPassUser(u) ? 'bez hasła' : '<span class="tag-warn">brak — konto nieaktywne</span>'}</td>
+        <td data-pwc="${u.id}">${u.passHash ? '✓ ustawione <span style="color:var(--gray);font-size:.72rem;display:block">hasła nie znam — „Ustaw hasło”, aby je zapamiętać tu</span>' : noPassUser(u) ? 'bez hasła' : '<span class="tag-warn">brak — konto nieaktywne</span>'}</td>
         <td style="white-space:nowrap;text-align:right">
           ${FIXED_VIEWERS.includes(u.id) ? '' : `<button class="btn btn-sm" data-pass="${u.id}">Ustaw hasło</button>`}
           ${FIXED_ADMINS.includes(u.id) || FIXED_VIEWERS.includes(u.id) || u.id === 'test' ? '' : `<button class="btn btn-sm btn-red" data-del="${u.id}">Usuń</button>`}</td>
@@ -12724,6 +12728,9 @@ function openUsersPanel() {
       </div>
       <button class="btn btn-solid" id="nu-add">Dodaj konto</button>
       <div class="hint" style="margin-top:8px;font-size:.75rem;color:var(--gray)">Nowe konto nie widzi żadnego projektu, dopóki nie zaznaczysz go w ustawieniach projektu (⚙ Projekt → Dostęp dla).</div>`;
+    const pwm = pwMemGet();       // pokaż zapamiętane hasła — tylko takie, które nadal pasują do skrótu w bazie (użytkownik mógł zmienić hasło sam)
+    S.users.forEach(u => { const pw = pwm[u.id], cell = $('up-body').querySelector(`[data-pwc="${u.id}"]`); if (!pw || !u.passHash || !cell) return;
+      passHashOf(u.id, pw).then(h => { if (h === u.passHash) cell.innerHTML = `✓ <b style="font-family:Consolas,monospace;user-select:all;letter-spacing:.3px">${esc(pw)}</b>`; else pwMemSet(u.id, ''); }); });
     $('up-body').querySelectorAll('[data-feat]').forEach(b => b.onclick = () => openFeaturesDialog(b.dataset.feat, render));
     $('up-body').querySelectorAll('[data-pass]').forEach(b => b.onclick = () => setUserPassword(b.dataset.pass, render));
     $('up-body').querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
@@ -12739,7 +12746,7 @@ function openUsersPanel() {
       const id = login.toLowerCase();
       await DB.set(C_USERS, id, { login, name: $('nu-name').value.trim(), company: $('nu-company').value.trim(), admin: false,
         color: USER_COLORS[S.users.length % USER_COLORS.length], passHash: await passHashOf(id, pass), createdAt: nowIso(), createdBy: S.me.id });
-      await reloadUsers(); render();
+      pwMemSet(id, pass); await reloadUsers(); render();
       toast(`Konto ${login} utworzone — przekaż login i hasło osobie z agencji`, 'success', 5000);
     };
   };
@@ -12777,7 +12784,7 @@ function setUserPassword(id, after) {
     const p = $('sp-pass').value;
     if (p.length < 6) return toast('Minimum 6 znaków', 'error');
     await DB.set(C_USERS, id, { login: u.login, name: u.name || '', company: u.company || '', admin: !!u.admin, color: u.color, passHash: await passHashOf(id, p) }, true);
-    await reloadUsers();
+    pwMemSet(id, p); await reloadUsers();
     if (S.me.id === id) S.me = userById(id);
     m.close(); toast('Hasło ustawione', 'success'); after && after();
   };
