@@ -1606,9 +1606,9 @@ const MODE_QS = DEMO ? 'demo' : TEST ? 'test' : '';
 
 // Administratorzy na sztywno (w kodzie tylko skrót SHA-256 hasła; każdy może je potem zmienić w menu awatara).
 const SEED_USERS = [
-  { id: 'kg', login: 'KG', name: 'Krzysztof', company: 'POL-SERVICE Expo', admin: true, color: '#38a169',
+  { id: 'kg', login: 'KG', name: 'Krzysztof', company: 'POL-SERVICE Expo', admin: true, color: '#38a169', ax: 'KG', archx: true,
     passHash: 'a7f92b0888667e855055b8f88e2b1b63ea5aac30d5cabac6ed1711926a100575' },
-  { id: 'dm', login: 'DM', name: 'Dima', company: 'POL-SERVICE Expo', admin: true, color: '#3182ce',
+  { id: 'dm', login: 'DM', name: 'Dima', company: 'POL-SERVICE Expo', admin: true, color: '#3182ce', ax: 'DM', archx: true,
     passHash: '569a11f08559908735f8b8a9ab0fb04e9eeafde4dc1307af1813de954888f146' },
 ];
 const FIXED_ADMINS = ['kg', 'dm'];
@@ -2329,7 +2329,7 @@ const CREATURES = [['alpaca', '🦙 Alpaka (stroje sezonowe)'], ['avengers', '�
 // KUNA (organizacja produkcji, repo kuna): dostęp i funkcja zapisane w koncie, pole `kuna` {on, boss, role, alias}
 const KUNA_ROLES = [['boss', 'Kierownik'], ['cad', 'Rysownik CAD'], ['panel', 'Panelówka'], ['cnc', 'CNC'], ['lak', 'Lakiernik']];
 const hasKuna = u => !!u && !u.viewer && (!!u.admin || !!(u.kuna && u.kuna.on));
-// Archiwum X: tylko konta z dostępem nadanym przez administratora (pole archx; domyślnie brak)
+// Archiwum X loguje się kontami z INDEX: `archx` = dostęp (i ikona w nagłówku), `ax` = skrót — podpis przy eksponatach i w historii (domyślnie brak)
 const hasArch = u => !!u && !!u.archx;
 function goArch() { location.href = '../archiwum-x/'; }
 function goKuna() { location.href = '../kuna/' + (TEST ? '?test' : ''); }
@@ -12717,12 +12717,13 @@ function openUsersPanel() {
         <td><span class="avatar-sm" style="background:${u.color}">${esc(u.login.slice(0, 3))}</span></td>
         <td><b>${esc(u.login)}</b></td><td>${esc(u.name || '')}</td><td>${esc(u.company || '')}</td>
         <td>${u.admin ? '👑 administrator' : u.viewer ? '👁 tylko podgląd' : 'użytkownik'}</td>
-        <td>${u.viewer ? '<span style="color:var(--gray)">—</span>' : `<button class="btn btn-sm" data-feat="${u.id}" title="Włącz lub wyłącz funkcje tego konta">⚙ ${FEATS.filter(f => featOf(u, f[0])).map(f => f[0] === 'uf' ? 'UF' : 'OW').concat(hasKuna(u) ? [u.kuna && u.kuna.boss ? 'Kuna kier.' : 'Kuna'] : []).concat(hasArch(u) ? ['Arch. X'] : []).join(' · ') || 'brak'} · ${esc(CREATURES.find(c => c[0] === creatureOf(u))[1].split(' ')[0])}</button>`}</td>
+        <td>${u.viewer ? '<span style="color:var(--gray)">—</span>' : `<button class="btn btn-sm" data-feat="${u.id}" title="Włącz lub wyłącz funkcje tego konta">⚙ ${FEATS.filter(f => featOf(u, f[0])).map(f => f[0] === 'uf' ? 'UF' : 'OW').concat(hasKuna(u) ? [u.kuna && u.kuna.boss ? 'Kuna kier.' : 'Kuna'] : []).concat(hasArch(u) ? ['Arch. X' + (u.ax ? ': ' + esc(u.ax) : ' (brak skrótu)')] : []).join(' · ') || 'brak'} · ${esc(CREATURES.find(c => c[0] === creatureOf(u))[1].split(' ')[0])}</button>`}</td>
         <td data-pwc="${u.id}">${u.passHash ? '✓ ustawione <span style="color:var(--gray);font-size:.72rem;display:block">hasła nie znam — „Ustaw hasło”, aby je zapamiętać tu</span>' : noPassUser(u) ? 'bez hasła' : '<span class="tag-warn">brak — konto nieaktywne</span>'}</td>
         <td style="white-space:nowrap;text-align:right">
           ${FIXED_VIEWERS.includes(u.id) ? '' : `<button class="btn btn-sm" data-pass="${u.id}">Ustaw hasło</button>`}
           ${FIXED_ADMINS.includes(u.id) || FIXED_VIEWERS.includes(u.id) || u.id === 'test' ? '' : `<button class="btn btn-sm btn-red" data-del="${u.id}">Usuń</button>`}</td>
       </tr>`).join('')}</tbody></table>
+      <div id="up-ax"></div>
       <h4 style="margin:20px 0 10px;font-size:.9rem">Nowe konto (np. dla agencji)</h4>
       <div class="row2">
         <div class="fld"><label>Login *</label><input type="text" id="nu-login" placeholder="np. anna.agencja" autocapitalize="off"></div>
@@ -12732,11 +12733,24 @@ function openUsersPanel() {
         <div class="fld"><label>Imię i nazwisko</label><input type="text" id="nu-name"></div>
         <div class="fld"><label>Firma / agencja</label><input type="text" id="nu-company"></div>
       </div>
+      <div id="nu-axinfo" style="color:#dd6b20;font-size:.8rem;margin-bottom:8px"></div>
       <button class="btn btn-solid" id="nu-add">Dodaj konto</button>
       <div class="hint" style="margin-top:8px;font-size:.75rem;color:var(--gray)">Nowe konto nie widzi żadnego projektu, dopóki nie zaznaczysz go w ustawieniach projektu (⚙ Projekt → Dostęp dla).</div>`;
     const pwm = pwMemGet();       // pokaż zapamiętane hasła — tylko takie, które nadal pasują do skrótu w bazie (użytkownik mógł zmienić hasło sam)
     S.users.forEach(u => { const pw = pwm[u.id], cell = $('up-body').querySelector(`[data-pwc="${u.id}"]`); if (!pw || !u.passHash || !cell) return;
       passHashOf(u.id, pw).then(h => { if (h === u.passHash) cell.innerHTML = `✓ <b style="font-family:Consolas,monospace;user-select:all;letter-spacing:.3px">${esc(pw)}</b>`; else pwMemSet(u.id, ''); }); });
+    let nuAx = null;       // zakładane konto przejmuje to stare konto Archiwum X
+    DB.list('users').then(rows => {
+      const box = $('up-body') && $('up-body').querySelector('#up-ax'); if (!box) return;
+      const left = rows.map(r => ({ code: String(r.login || r.id || '').toUpperCase(), note: r.note || '' })).filter(r => r.code && !S.users.some(u => String(u.ax || '').toUpperCase() === r.code));
+      box.innerHTML = left.length ? `<div style="margin-top:14px;padding:10px 12px;border:2px solid #dd6b20">${left.map(r => `<div style="display:flex;gap:10px;align-items:center;justify-content:space-between;padding:3px 0"><span>W Archiwum X jest stare konto <b>${esc(r.code)}</b>${r.note ? ' (' + esc(r.note) + ')' : ''} bez konta w INDEX.</span><button class="btn btn-sm" data-axmove="${esc(r.code)}">Przenieś do INDEX</button></div>`).join('')}</div>` : '';
+      box.querySelectorAll('[data-axmove]').forEach(b => b.onclick = () => {
+        const r = left.find(x => x.code === b.dataset.axmove), first = r.note.split(/\s+/)[0].replace(/[^\w.\-]/g, '');
+        nuAx = r.code; $('nu-login').value = first.length > 1 && !userById(first.toLowerCase()) ? first : r.code; $('nu-name').value = r.note; $('nu-company').value = 'POL-SERVICE Expo';
+        $('nu-axinfo').textContent = `Konto dostanie dostęp do Archiwum X ze skrótem ${r.code} — dotychczasowe wpisy ${r.code} zostaną przy tej osobie. Wpisz hasło i kliknij „Dodaj konto”.`;
+        $('nu-pass').scrollIntoView({ block: 'center' }); $('nu-pass').focus();
+      });
+    }).catch(() => {});
     $('up-body').querySelectorAll('[data-feat]').forEach(b => b.onclick = () => openFeaturesDialog(b.dataset.feat, render));
     $('up-body').querySelectorAll('[data-pass]').forEach(b => b.onclick = () => setUserPassword(b.dataset.pass, render));
     $('up-body').querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
@@ -12751,7 +12765,7 @@ function openUsersPanel() {
       if (pass.length < 6) return toast('Hasło: minimum 6 znaków', 'error');
       const id = login.toLowerCase();
       await DB.set(C_USERS, id, { login, name: $('nu-name').value.trim(), company: $('nu-company').value.trim(), admin: false,
-        color: USER_COLORS[S.users.length % USER_COLORS.length], passHash: await passHashOf(id, pass), createdAt: nowIso(), createdBy: S.me.id });
+        color: USER_COLORS[S.users.length % USER_COLORS.length], passHash: await passHashOf(id, pass), createdAt: nowIso(), createdBy: S.me.id, ...(nuAx ? { ax: nuAx, archx: true } : {}) });
       pwMemSet(id, pass); await reloadUsers(); render();
       toast(`Konto ${login} utworzone — przekaż login i hasło osobie z agencji`, 'success', 5000);
     };
@@ -12770,14 +12784,21 @@ function openFeaturesDialog(id, after) {
       <div class="row2"><div class="fld"><label>Funkcja na produkcji</label><select id="ft-krole"><option value="">—</option>${KUNA_ROLES.map(r => `<option value="${r[0]}" ${u.kuna && u.kuna.role === r[0] ? 'selected' : ''}>${r[1]}</option>`).join('')}</select></div>
         <div class="fld"><label>Nazwa w plikach z CAD</label><input type="text" id="ft-kalias" value="${esc((u.kuna && u.kuna.alias) || '')}" placeholder="np. YARO"></div></div></div>
     <div style="margin-top:12px;padding-top:12px;border-top:2px solid var(--line)"><div style="font-weight:800;margin-bottom:4px">ARCHIWUM X</div>
-      <label style="display:flex;gap:10px;align-items:center;padding:6px 0;cursor:pointer"><input type="checkbox" id="ft-arch" ${hasArch(u) ? 'checked' : ''}><span><b>Ikona Archiwum X</b> <span style="color:var(--gray);font-size:.78rem">(w nagłówku INDEX i KUNA; domyślnie ukryta)</span></span></label></div>`,
+      <label style="display:flex;gap:10px;align-items:center;padding:6px 0;cursor:pointer"><input type="checkbox" id="ft-arch" ${hasArch(u) || id === 'kg' ? 'checked' : ''} ${id === 'kg' ? 'disabled' : ''}><span><b>Dostęp do Archiwum X</b> <span style="color:var(--gray);font-size:.78rem">(logowanie tym samym hasłem + ikona w nagłówku INDEX i KUNA)</span></span></label>
+      <div class="fld"><label>Skrót w Archiwum X (2–3 znaki — podpis przy eksponatach i w historii)</label><input type="text" id="ft-ax" maxlength="3" value="${esc(u.ax || '')}" placeholder="np. MM" style="text-transform:uppercase;max-width:120px"></div></div>`,
     footer: '<button class="btn" data-c>Anuluj</button><button class="btn btn-solid" id="ft-ok">Zapisz</button>' });
   m.el.querySelector('[data-c]').onclick = () => m.close();
   $('ft-ok').onclick = async () => {
+    const axc = $('ft-ax').value.trim().toUpperCase(), arch = $('ft-arch').checked;
+    if (arch && !axc) return toast('Dostęp do Archiwum X wymaga skrótu (np. MM)', 'error', 4000);
+    if (axc && !/^[A-Z0-9ĄĆĘŁŃÓŚŹŻ]{2,3}$/.test(axc)) return toast('Skrót: 2–3 litery lub cyfry', 'error');
+    const twin = axc && S.users.find(x => x.id !== id && String(x.ax || '').toUpperCase() === axc);
+    if (twin) return toast(`Skrót ${axc} ma już konto ${twin.login}`, 'error', 4000);
+    if (u.ax && axc !== u.ax && !await confirmBox(`Zmieniasz skrót z <b>${esc(u.ax)}</b> na <b>${esc(axc || 'brak')}</b>. Stare wpisy w Archiwum X zostaną pod starym skrótem.`, 'Zmień skrót')) return;
     const features = { creature: $('ft-cr').value };
     m.el.querySelectorAll('[data-ft]').forEach(i => features[i.dataset.ft] = i.checked);
     const kuna = { ...(u.kuna || {}), on: u.admin ? true : $('ft-kuna').checked, boss: $('ft-kboss').checked, role: $('ft-krole').value, alias: $('ft-kalias').value.trim().toUpperCase() };
-    await DB.set(C_USERS, id, { login: u.login, features, kuna, archx: $('ft-arch').checked }, true);
+    await DB.set(C_USERS, id, { login: u.login, features, kuna, archx: arch, ax: axc }, true);
     await reloadUsers();
     if (S.me && S.me.id === id) { S.me = userById(id); applyFeatures(); if (S.project) renderProjectHeader(); else goHome(); }
     m.close(); toast('Zapisano funkcje konta ' + u.login, 'success'); after && after();
