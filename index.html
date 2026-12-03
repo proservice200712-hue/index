@@ -499,6 +499,35 @@
   .fl-row .fl-n small { display: block; color: var(--gray); font-weight: 400; font-size: .72rem; }
   .fl-drop { outline: 2px dashed transparent; outline-offset: 3px; min-height: 60px; }
   .fl-drop.drag { outline-color: var(--accent); }
+  /* rozrys podłogi z ZWCAD */
+  .cad-how { font-size: .8rem; color: var(--gray); line-height: 1.55; margin-bottom: 10px; }
+  .cad-how a { color: var(--blue); font-weight: 700; white-space: nowrap; }
+  .cad-card { border: 1px solid var(--line); background: #fff; padding: 10px; margin-bottom: 12px; }
+  .cad-h { display: flex; gap: 8px; align-items: flex-start; }
+  .cad-h .grow, .cad-kuna .grow { flex: 1 1 auto; min-width: 0; }
+  .cad-h small { display: block; color: var(--gray); font-size: .72rem; overflow-wrap: anywhere; }
+  .cad-warn { background: #fffaf0; border-left: 4px solid var(--orange); padding: 7px 10px; margin-top: 8px; font-size: .8rem; line-height: 1.5; }
+  .cad-ok { color: var(--green); font-weight: 700; font-size: .8rem; margin-top: 8px; }
+  .cad-floor { margin: 8px 0; }
+  .cad-svg { display: block; width: 100%; max-height: 46vh; font-family: var(--font); font-weight: 800; fill: #1a202c; }
+  .cad-cap { text-align: center; font-size: .75rem; color: var(--gray); margin-top: 3px; }
+  .cad-t { width: 100%; border-collapse: collapse; font-size: .8rem; }
+  .cad-t th { text-align: left; font-size: .65rem; text-transform: uppercase; color: var(--gray); padding: 3px 6px; border-bottom: 2px solid var(--line); }
+  .cad-t td { padding: 3px 6px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  .cad-t td small { display: block; color: var(--gray); font-size: .68rem; }
+  .cad-t td.bad { color: var(--red); font-weight: 800; }
+  .cad-t tr.hole td { color: var(--gray); }
+  .cad-chk { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
+  .cad-sum { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 10px; }
+  .cad-sum div { border: 1px solid var(--line); padding: 6px 8px; background: var(--bg); }
+  .cad-sum div.hl { border-color: var(--accent); }
+  .cad-sum b { display: block; font-size: 1.25rem; }
+  .cad-sum span { font-size: .68rem; color: var(--gray); }
+  .cad-set, .cad-kuna { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; font-size: .78rem; }
+  .cad-set input { width: 74px; padding: 3px 5px; }
+  .cad-set select, .cad-kuna input { padding: 3px 5px; }
+  .cad-sent { color: var(--green); font-weight: 700; }
+  @media (max-width: 700px) { .cad-sum { grid-template-columns: repeat(2, 1fr); } .cad-t th:nth-child(2), .cad-t td:nth-child(2), .cad-t th:nth-child(6), .cad-t td:nth-child(6) { display: none; } }
 
   /* znaczniki na wizce: łagodne pulsowanie; najechanie na wiersz = duży, mocniej pulsujący */
   #overlay .mk { transform-box: fill-box; transform-origin: center; animation: mkPulse 2s ease-in-out infinite; }
@@ -2107,6 +2136,14 @@ I18N_PAIRS.push(['✎ zmień znak', '✎ змінити позначку', '✎ 
   ['Kliknij, aby zmienić znak', 'Клікни, щоб змінити позначку', 'Click to change the mark'], ['Gdy ten znak ma już inny element, zamienią się znakami.', 'Якщо цю позначку вже має інший елемент, вони поміняються позначками.', 'If another element already has this mark, they will swap marks.'],
   ['Zmień', 'Змінити', 'Change']);
 I18N_PAIRS.push(['Podświetlenie', 'Підсвічування', 'Lighting']);
+I18N_PAIRS.push(['📐 Rozrys', '📐 Розкрій', '📐 Floor cut'], ['📐 Rozrys podłogi z ZWCAD', '📐 Розкрій підлоги з ZWCAD', '📐 Floor cut from ZWCAD'],
+  ['+ Wczytaj plik .indexpod', '+ Завантажити файл .indexpod', '+ Load .indexpod file'], ['⬇ Pobierz DOINDEX.lsp', '⬇ Завантажити DOINDEX.lsp', '⬇ Download DOINDEX.lsp'],
+  ['Na tym stoisku nie ma jeszcze rozrysu z ZWCAD.', 'На цьому стенді ще немає розкрою з ZWCAD.', 'No ZWCAD floor cut on this stand yet.'],
+  ['Sprawdź rysunek:', 'Перевірте креслення:', 'Check the drawing:'], ['✓ Sztuki na podłodze zgadzają się z legendą', '✓ Кількість на підлозі відповідає легенді', '✓ Floor counts match the legend'],
+  ['Litera', 'Літера', 'Letter'], ['Kształt', 'Форма', 'Shape'], ['Wymiar', 'Розмір', 'Size'], ['Na podłodze', 'На підлозі', 'On floor'], ['W legendzie', 'У легенді', 'In legend'], ['Płyta do cięcia', 'Плита для різання', 'Board to cut'],
+  ['z wycięciem / skosem', 'з вирізом / скосом', 'with notch / bevel'], ['otwór', 'отвір', 'opening'], ['elementy', 'елементи', 'parts'], ['m² elementów', 'м² елементів', 'm² of parts'], ['m okleiny (pełne obwody)', 'м крайки (повні периметри)', 'm of edging (full perimeters)'], ['płyt surowych (szacunek)', 'сирих плит (оцінка)', 'raw boards (estimate)'],
+  ['Płyta surowa', 'Сира плита', 'Raw board'], ['obrzynek', 'обрізка', 'trim'], ['rzaz', 'пропил', 'kerf'], ['usłojenie', 'напрямок волокон', 'grain'], ['bez znaczenia', 'не має значення', 'any'], ['wzdłuż długości podłogi', 'вздовж довжини підлоги', 'along floor length'], ['w poprzek podłogi', 'поперек підлоги', 'across floor'],
+  ['Termin', 'Термін', 'Due'], ['Usuń z planu', 'Прибрати з плану', 'Remove from plan'], ['📤 Wyślij do planu KUNA', '📤 Надіслати в план KUNA', '📤 Send to KUNA plan'], ['📤 Zaktualizuj w KUNA', '📤 Оновити в KUNA', '📤 Update in KUNA']);
 I18N_PAIRS.push(['📎 Pliki', '📎 Файли', '📎 Files'], ['📎 Pliki stoiska', '📎 Файли стенда', '📎 Stand files'], ['+ Dodaj pliki', '+ Додати файли', '+ Add files'], ['Zamknij', 'Закрити', 'Close'],
   ['Pobierz', 'Завантажити', 'Download'], ['Otwórz w edytorze', 'Відкрити в редакторі', 'Open in the editor'], ['Offsety elementów', 'Офсети елементів', 'Element offsets'], ['Offsety stoiska', 'Офсети стенда', 'Stand offsets'],
   ['Pliki pomocnicze', 'Допоміжні файли', 'Helper files'], ['⌖ Nowy offset do tego stoiska', '⌖ Новий офсет для цього стенда', '⌖ New offset for this stand'], ['Szablon', 'Шаблон', 'Template'],
@@ -4082,6 +4119,7 @@ function renderProjectHeader() {
   updateClock(); renderTodoBtn();
   $('hdr-actions').innerHTML = `
     ${isAdmin() ? `<button class="btn" onclick="copyOrder()" title="Skopiuj listę elementów do schowka — do wklejenia w mailu">📋 Zlecenie</button>` : ''}
+    ${!isViewer() || cadList(p).length ? `<button class="btn" onclick="openCadDialog()" title="Rozrys podłogi narysowany w ZWCAD (polecenie DOINDEX): lista formatek, sztuki, płyty i plan dla KUNA">📐 Rozrys${cadList(p).length ? ' (' + cadList(p).length + ')' : ''}</button>` : ''}
     ${isAdmin() ? `<button class="btn" onclick="openFilesDialog()" title="Pliki pomocnicze stoiska: offsety, informacje dla produkcji…">📎 Pliki${standFileCount(p) ? ' (' + standFileCount(p) + ')' : ''}</button>` : ''}
     ${isAdmin() ? `<button class="btn" onclick="openExportDialog()">⇩ Eksport</button>` : ''}`;
   // folder stoiska na dysku: po lewej od Offset Wizard (tuż po prawej od „‹ Projekty”)
@@ -4173,6 +4211,406 @@ function openFilesDialog() {
 }
 function addLog(pid, text, eid, extra) {
   return DB.add(pLog(pid), { at: nowIso(), user: S.me.id, text, eid: eid || '', ...(extra || {}) }).catch(e => console.warn('log', e));
+}
+
+// === CADPOD:start — odczyt pliku .indexpod (polecenie DOINDEX w ZWCAD) i obliczenia rozrysu
+const CP_SHEET = { W: 2800, H: 2070, trim: 20, kerf: 4, grain: '' };
+function cpDecode(buf) {
+  try { return new TextDecoder('utf-8', { fatal: true }).decode(buf); }
+  catch (e) { return new TextDecoder('windows-1250').decode(buf); }
+}
+function cpParse(text) {
+  let d;
+  try { d = JSON.parse(String(text).replace(/^﻿/, '')); } catch (e) { throw new Error('to nie jest plik z polecenia DOINDEX'); }
+  if (!d || d.fmt !== 'indexpod' || !Array.isArray(d.seg)) throw new Error('to nie jest plik z polecenia DOINDEX');
+  return d;
+}
+// tekst z rysunku → linie bez formatowania MTEXT
+function cpLines(s) {
+  return String(s).replace(/\\U\+([0-9A-Fa-f]{4})/g, (m, h) => String.fromCharCode(parseInt(h, 16)))
+    .split('\\P').map(l => l.replace(/\\[A-OQ-Za-z][^;\\]*;/g, '').replace(/\\[LlOoKk]/g, '').replace(/%%[a-zA-Z]/g, '').replace(/[{}]/g, '').trim()).filter(Boolean);
+}
+const cpIsLabel = s => /^[A-Z]{1,2}\d{0,2}'?$/.test(s);
+function cpQty(s) {
+  const u = String(s).toLowerCase().replace(/\s+/g, '');
+  const m = u.match(/^[x×*](\d+)(szt|sht|st|pcs)?\.?$/) || u.match(/^(\d+)(szt|sht|pcs)\.?$/) || u.match(/^(\d+)[x×]$/) || u.match(/^[x×](\d+)(szt|sht|st|pcs)\.?/);
+  const n = m ? parseInt(m[1], 10) : 0;
+  return n > 0 ? n : null;
+}
+// --- płaski układ odcinków → pola (ściany grafu) ---
+const cpAreaS = p => { let a = 0; for (let i = 0; i < p.length; i++) { const q = p[i], r = p[(i + 1) % p.length]; a += q[0] * r[1] - r[0] * q[1]; } return a / 2; };
+const cpPer = p => p.reduce((a, q, i) => { const r = p[(i + 1) % p.length]; return a + Math.hypot(r[0] - q[0], r[1] - q[1]); }, 0);
+const cpBox = p => { let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; p.forEach(q => { x0 = Math.min(x0, q[0]); y0 = Math.min(y0, q[1]); x1 = Math.max(x1, q[0]); y1 = Math.max(y1, q[1]); }); return { x0, y0, x1, y1, w: x1 - x0, h: y1 - y0 }; };
+function cpInside(pt, p) {
+  let c = false;
+  for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const a = p[i], b = p[j]; if ((a[1] > pt[1]) !== (b[1] > pt[1]) && pt[0] < a[0] + (b[0] - a[0]) * (pt[1] - a[1]) / (b[1] - a[1])) c = !c; }
+  return c;
+}
+// usuwa punkty leżące na prostej
+function cpSimplify(p) {
+  let out = p.slice();
+  for (let i = 0; out.length > 3 && i < out.length;) {
+    const a = out[(i + out.length - 1) % out.length], b = out[i], c = out[(i + 1) % out.length];
+    const L = Math.hypot(c[0] - a[0], c[1] - a[1]), d = L ? Math.abs((c[0] - a[0]) * (b[1] - a[1]) - (c[1] - a[1]) * (b[0] - a[0])) / L : 0;
+    const between = (b[0] - a[0]) * (c[0] - b[0]) + (b[1] - a[1]) * (c[1] - b[1]) >= 0;
+    if (d < 0.5 && between) { out.splice(i, 1); i = Math.max(0, i - 1); } else i++;
+  }
+  return out;
+}
+function cpFaces(segs, tol = 1.5) {
+  const pts = [], grid = new Map();
+  const node = (x, y) => {
+    const gx = Math.round(x / 4), gy = Math.round(y / 4);
+    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const k of grid.get((gx + i) + ',' + (gy + j)) || []) if (Math.hypot(pts[k][0] - x, pts[k][1] - y) <= tol) return k;
+    const key = gx + ',' + gy; if (!grid.has(key)) grid.set(key, []);
+    grid.get(key).push(pts.length); pts.push([x, y]); return pts.length - 1;
+  };
+  const S = segs.map(s => ({ a: [s[0], s[1]], b: [s[2], s[3]] })).filter(s => Math.hypot(s.b[0] - s.a[0], s.b[1] - s.a[1]) > tol);
+  S.forEach(s => { s.x0 = Math.min(s.a[0], s.b[0]) - tol; s.x1 = Math.max(s.a[0], s.b[0]) + tol; s.y0 = Math.min(s.a[1], s.b[1]) - tol; s.y1 = Math.max(s.a[1], s.b[1]) + tol; s.dx = s.b[0] - s.a[0]; s.dy = s.b[1] - s.a[1]; s.L = Math.hypot(s.dx, s.dy); s.t = [0, 1]; });
+  const onSeg = (s, p) => { const t = ((p[0] - s.a[0]) * s.dx + (p[1] - s.a[1]) * s.dy) / (s.L * s.L); if (t <= 0 || t >= 1) return; if (Math.abs((p[0] - s.a[0]) * s.dy - (p[1] - s.a[1]) * s.dx) / s.L <= tol) s.t.push(t); };
+  const order = S.map((s, i) => i).sort((i, j) => S[i].x0 - S[j].x0);
+  for (let m = 0; m < order.length; m++) {
+    const s = S[order[m]];
+    for (let n = m + 1; n < order.length; n++) {
+      const q = S[order[n]]; if (q.x0 > s.x1) break; if (q.y0 > s.y1 || q.y1 < s.y0) continue;
+      onSeg(s, q.a); onSeg(s, q.b); onSeg(q, s.a); onSeg(q, s.b);
+      const den = s.dx * q.dy - s.dy * q.dx; if (Math.abs(den) < 1e-9 * s.L * q.L) continue;
+      const t = ((q.a[0] - s.a[0]) * q.dy - (q.a[1] - s.a[1]) * q.dx) / den, u = ((q.a[0] - s.a[0]) * s.dy - (q.a[1] - s.a[1]) * s.dx) / den;
+      if (t > 0 && t < 1 && u > 0 && u < 1) { s.t.push(t); q.t.push(u); }
+    }
+  }
+  const edges = new Map(), adj = [];
+  const link = (i, j) => { (adj[i] = adj[i] || new Set()).add(j); };
+  S.forEach(s => {
+    s.t.sort((a, b) => a - b);
+    let prev = null;
+    s.t.forEach(t => { const k = node(s.a[0] + s.dx * t, s.a[1] + s.dy * t); if (prev !== null && prev !== k) { link(prev, k); link(k, prev); } prev = k; });
+  });
+  // wiszące końcówki (kreski donikąd) nie tworzą pól
+  const q = adj.map((s, i) => i).filter(i => adj[i] && adj[i].size === 1);
+  while (q.length) { const i = q.pop(); if (!adj[i] || adj[i].size !== 1) continue; const j = [...adj[i]][0]; adj[i].delete(j); adj[j].delete(i); if (adj[j].size === 1) q.push(j); }
+  const comp = [], sorted = [];
+  let nc = 0;
+  for (let i = 0; i < pts.length; i++) {
+    if (!adj[i] || !adj[i].size || comp[i] !== undefined) continue;
+    const st = [i]; comp[i] = nc;
+    while (st.length) { const k = st.pop(); adj[k].forEach(j => { if (comp[j] === undefined) { comp[j] = nc; st.push(j); } }); }
+    nc++;
+  }
+  adj.forEach((s, i) => { if (s) sorted[i] = [...s].sort((a, b) => Math.atan2(pts[a][1] - pts[i][1], pts[a][0] - pts[i][0]) - Math.atan2(pts[b][1] - pts[i][1], pts[b][0] - pts[i][0])); });
+  const used = new Set(), faces = [], outers = [];
+  for (let i = 0; i < pts.length; i++) for (const j of sorted[i] || []) {
+    if (used.has(i + '>' + j)) continue;
+    const cyc = []; let u = i, v = j;
+    while (!used.has(u + '>' + v)) { used.add(u + '>' + v); cyc.push(pts[u]); const l = sorted[v], k = l.indexOf(u), w = l[(k + l.length - 1) % l.length]; u = v; v = w; }
+    const a = cpAreaS(cyc);
+    if (a > 100) faces.push({ c: comp[i], pts: cpSimplify(cyc), area: a, holes: [] });
+    else if (a < -100) outers.push({ c: comp[i], pts: cpSimplify(cyc.slice().reverse()), area: -a, in: null });
+  }
+  // osobna figura wewnątrz pola (np. słup na środku płyty) = otwór w tym polu
+  outers.forEach(o => {
+    let best = null;
+    faces.forEach(f => { if (f.c !== o.c && f.area > o.area && cpInside(o.pts[0], f.pts) && (!best || f.area < best.area)) best = f; });
+    if (best) { o.in = best; best.holes.push(o.pts); }
+  });
+  faces.forEach(f => { f.full = f.area; f.holes.forEach(h => f.area -= Math.abs(cpAreaS(h))); });
+  return { faces, outers };
+}
+const cpAt = (faces, pt) => { let best = null; faces.forEach(f => { if (cpInside(pt, f.pts) && !f.holes.some(h => cpInside(pt, h)) && (!best || f.full < best.full)) best = f; }); return best; };
+const cpR = v => Math.round(v * 10) / 10;
+const cpMm = v => String(cpR(v)).replace('.', ',');
+const cpM2 = mm2 => String(Math.round(mm2 / 1e4) / 100).replace('.', ',');
+const cpDim = b => `${cpMm(Math.min(b.w, b.h))} × ${cpMm(Math.max(b.w, b.h))}`;
+const cpPl = (n, one, few, many) => n === 1 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? few : many;
+
+function cpAnalyze(raw) {
+  const k = raw.units === 5 ? 10 : raw.units === 6 ? 1000 : raw.units === 1 ? 25.4 : 1;
+  const segs = raw.seg.map(s => [s[0] * k, s[1] * k, s[2] * k, s[3] * k]);
+  const { faces, outers } = cpFaces(segs);
+  if (!faces.length) throw new Error('w rysunku nie ma żadnego zamkniętego pola');
+  faces.forEach(f => { f.labels = []; f.qty = []; });
+  const labels = [], qtys = [], notes = [];
+  (raw.txt || []).forEach(t => {
+    const pt = [t[0] * k, t[1] * k], lines = cpLines(t[3]);
+    let lab = null, q = null;
+    lines.forEach(l => {
+      const both = l.match(/^([A-Z]{1,2}\d{0,2}'?)[\s\-:]+(.+)$/);
+      if (cpIsLabel(l)) lab = l;
+      else if (cpQty(l)) q = cpQty(l);
+      else if (both && cpQty(both[2])) { lab = both[1]; q = cpQty(both[2]); }
+      else notes.push(l);
+    });
+    if (lab) labels.push({ lab, pt });
+    if (q) qtys.push({ q, pt, lab });
+  });
+  labels.forEach(l => { l.face = cpAt(faces, l.pt); if (l.face) l.face.labels.push(l.lab); });
+  // podłoga = figura o największym obrysie z literami (plus inne duże, wielopolowe i wszystko w jej wnętrzu); reszta z literami = legenda
+  const top = outers.filter(o => !o.in);
+  const comps = top.map(o => ({ o, faces: faces.filter(f => f.c === o.c) })).filter(c => c.faces.some(f => f.labels.length));
+  if (!comps.length) throw new Error('nie znalazłem liter w polach rozrysu');
+  const main = comps.slice().sort((a, b) => (b.faces.length > 1) - (a.faces.length > 1) || b.o.area - a.o.area)[0];
+  const floors = comps.filter(c => c === main || (c.faces.length >= 5 && c.o.area >= main.o.area / 4));
+  const inFloor = c => { let o = outers.find(x => x.c === c); while (o) { if (floors.some(f => f.o.c === o.c)) return true; o = o.in ? outers.find(x => x.c === o.in.c) : null; } return false; };
+  const floorFaces = faces.filter(f => inFloor(f.c));
+  const legFaces = faces.filter(f => !inFloor(f.c) && f.labels.length);
+  // liczby sztuk z legendy: w tym samym polu, inaczej przy najbliższym polu z tą literą / przy najbliższym polu legendy
+  qtys.forEach(q => {
+    let f = cpAt(legFaces, q.pt);
+    if (!f) {
+      if (cpAt(floorFaces, q.pt)) return;
+      let bd = Infinity;
+      legFaces.forEach(g => { if (q.lab && !g.labels.includes(q.lab)) return; const b = cpBox(g.pts), d = Math.hypot(Math.max(b.x0 - q.pt[0], 0, q.pt[0] - b.x1), Math.max(b.y0 - q.pt[1], 0, q.pt[1] - b.y1)); if (d < bd && d <= Math.max(b.w, b.h)) { bd = d; f = g; } });
+    }
+    if (f) f.qty.push(q.q);
+  });
+  const warn = [];
+  const names = [...new Set([...floorFaces, ...legFaces].flatMap(f => f.labels[0] ? [f.labels[0]] : []))].sort((a, b) => a.localeCompare(b, 'pl', { numeric: true }));
+  floorFaces.forEach(f => { if (f.labels.length > 1) warn.push(`W jednym polu podłogi są litery ${f.labels.join(' i ')} — brakuje kreski?`); });
+  const norm = p => { const b = cpBox(p); return p.map(q => [cpR(q[0] - b.x0), cpR(q[1] - b.y0)]); };
+  const same = (a, b) => { const x = cpBox(a.pts), y = cpBox(b.pts); return Math.abs(Math.max(x.w, x.h) - Math.max(y.w, y.h)) <= 2 && Math.abs(Math.min(x.w, x.h) - Math.min(y.w, y.h)) <= 2 && Math.abs(a.area - b.area) <= Math.max(1000, a.area * 0.005); };
+  const types = names.map(n => {
+    const cells = floorFaces.filter(f => f.labels[0] === n), leg = legFaces.find(f => f.labels[0] === n), ref = leg || cells[0];
+    const declared = legFaces.filter(f => f.labels[0] === n).reduce((a, f) => a + f.qty.reduce((x, y) => x + y, 0), 0) || null;
+    const b = cpBox(ref.pts), hole = n === 'P';
+    if (leg && !cells.length) warn.push(`„${n}” jest w legendzie${declared ? ' (x' + declared + ')' : ''}, a na podłodze jej nie ma`);
+    else if (declared && declared !== cells.length) warn.push(`„${n}”: na podłodze ${cells.length} szt., w legendzie x${declared}`);
+    if (!leg && !hole && legFaces.length) warn.push(`„${n}” nie ma w legendzie — wymiar wzięty z podłogi`);
+    const bad = cells.filter(c => !same(c, ref));
+    if (bad.length) {
+      const what = c => `${cpDim(cpBox(c.pts))}, ${cpM2(c.area)} m²`;
+      warn.push(`„${n}”: ${bad.length} ${cpPl(bad.length, 'pole', 'pola', 'pól')} na podłodze ${bad.length === 1 || bad.length > 4 ? 'ma' : 'mają'} inny wymiar lub kształt (${[...new Set(bad.map(what))].slice(0, 3).join('; ')}) niż ${leg ? 'w legendzie' : 'pierwsze pole'} (${what(ref)})`);
+    }
+    const src = cells[0] && same(cells[0], ref) ? cells[0] : ref;
+    return { k: n, p: norm(src.pts), w: cpR(b.w), h: cpR(b.h), area: Math.round(src.area), per: Math.round(cpPer(src.pts)), qty: cells.length, declared, hole };
+  });
+  const blank = floorFaces.filter(f => !f.labels.length && f.area > 5000);
+  if (blank.length) warn.push(`${blank.length} ${cpPl(blank.length, 'pole', 'pola', 'pól')} podłogi bez litery (${cpM2(blank.reduce((a, f) => a + f.area, 0))} m²)`);
+  const lost = labels.filter(l => !l.face);
+  if (lost.length) warn.push(`Litery poza polami (niedomknięty kształt?): ${[...new Set(lost.map(l => l.lab))].join(', ')}`);
+  if (raw.blocks) warn.push(`W rysunku są bloki (${raw.blocks}) — ich zawartość nie została odczytana`);
+  const fOut = outers.filter(o => floors.some(f => f.o.c === o.c));
+  const bb = cpBox(fOut.flatMap(o => o.pts));
+  const shift = p => p.map(q => [cpR(q[0] - bb.x0), cpR(q[1] - bb.y0)]);
+  const mater = notes.find(s => /mm|p[lł]yt|lam|dekor|sklejk|mdf|osb/i.test(s)) || '';
+  const th = mater.match(/(\d+(?:[.,]\d+)?)\s*mm/i);
+  return {
+    v: 1, dwg: String(raw.dwg || '').replace(/\.dwg$/i, ''), title: notes.filter(s => s !== mater).slice(0, 3).join(' · '), mater,
+    thick: th ? parseFloat(th[1].replace(',', '.')) : 0,
+    floor: { w: cpR(bb.w), h: cpR(bb.h), area: Math.round(fOut.reduce((a, o) => a + o.area, 0)), outline: fOut.map(o => shift(o.pts)),
+      cells: floorFaces.map(f => ({ k: f.labels[0] || '', p: shift(f.pts) })) },
+    types, warn
+  };
+}
+// układanie prostokątów na płytach surowych (MaxRects, kilka wariantów — bierzemy najmniejszą liczbę płyt); to szacunek, nie rozkrój
+function cpNest(rects, opt) {
+  const o = { ...CP_SHEET, ...(opt || {}) };
+  const W = o.W - o.trim + o.kerf, H = o.H - o.trim + o.kerf;
+  const items = [], over = [];
+  rects.forEach(r => {
+    const w = (o.grain === 'y' ? r.h : r.w) + o.kerf, h = (o.grain === 'y' ? r.w : r.h) + o.kerf, rot = !o.grain;
+    if ((w <= W + 0.5 && h <= H + 0.5) || (rot && h <= W + 0.5 && w <= H + 0.5)) items.push({ w, h, rot }); else over.push(r);
+  });
+  const sorts = [(a, b) => b.w * b.h - a.w * a.h, (a, b) => Math.max(b.w, b.h) - Math.max(a.w, a.h) || b.w * b.h - a.w * a.h, (a, b) => Math.min(b.w, b.h) - Math.min(a.w, a.h) || b.w * b.h - a.w * a.h];
+  const scores = [(f, w, h) => [Math.min(f.w - w, f.h - h), Math.max(f.w - w, f.h - h)], (f, w, h) => [f.w * f.h - w * h, Math.min(f.w - w, f.h - h)], (f, w, h) => [f.y + h, f.x], (f, w, h) => [f.x + w, f.y]];
+  let best = items.length ? Infinity : 0;
+  sorts.forEach(so => scores.forEach(sc => {
+    const list = items.slice().sort(so), bins = [];
+    for (const it of list) {
+      let pick = null;
+      const tryBin = (bin, bi) => bin.forEach(f => {
+        for (const [w, h] of it.rot && it.w !== it.h ? [[it.w, it.h], [it.h, it.w]] : [[it.w, it.h]]) {
+          if (w > f.w + 0.5 || h > f.h + 0.5) continue;
+          const s = sc(f, w, h);
+          if (!pick || s[0] < pick.s[0] || (s[0] === pick.s[0] && s[1] < pick.s[1])) pick = { bi, x: f.x, y: f.y, w, h, s };
+        }
+      });
+      bins.some((b, i) => { tryBin(b, i); return !!pick; });
+      if (!pick) { bins.push([{ x: 0, y: 0, w: W, h: H }]); tryBin(bins[bins.length - 1], bins.length - 1); }
+      const next = [];
+      bins[pick.bi].forEach(f => {
+        if (pick.x >= f.x + f.w || pick.x + pick.w <= f.x || pick.y >= f.y + f.h || pick.y + pick.h <= f.y) return next.push(f);
+        if (pick.x > f.x) next.push({ x: f.x, y: f.y, w: pick.x - f.x, h: f.h });
+        if (pick.x + pick.w < f.x + f.w) next.push({ x: pick.x + pick.w, y: f.y, w: f.x + f.w - pick.x - pick.w, h: f.h });
+        if (pick.y > f.y) next.push({ x: f.x, y: f.y, w: f.w, h: pick.y - f.y });
+        if (pick.y + pick.h < f.y + f.h) next.push({ x: f.x, y: pick.y + pick.h, w: f.w, h: f.y + f.h - pick.y - pick.h });
+      });
+      bins[pick.bi] = next.filter((a, i) => !next.some((b, j) => i !== j && a.x >= b.x && a.y >= b.y && a.x + a.w <= b.x + b.w && a.y + a.h <= b.y + b.h && (j < i || a.x !== b.x || a.y !== b.y || a.w !== b.w || a.h !== b.h)));
+    }
+    best = Math.min(best, bins.length);
+  }));
+  return { sheets: best, over: over.length };
+}
+// sumy dla rozrysu: liczone elementy (bez otworów), pola, okleina (pełne obwody), płyty surowe
+function cpTotals(plan, sheet) {
+  const cut = plan.types.filter(t => !t.hole), names = new Set(cut.map(t => t.k));
+  const rects = plan.floor.cells.filter(c => names.has(c.k)).map(c => { const b = cpBox(c.p); return { w: b.w, h: b.h }; });
+  const nest = cpNest(rects, sheet);
+  return { parts: cut.reduce((a, t) => a + t.qty, 0), m2: cut.reduce((a, t) => a + t.qty * t.area, 0) / 1e6, edgeM: cut.reduce((a, t) => a + t.qty * t.per, 0) / 1000,
+    holesM2: plan.types.filter(t => t.hole).reduce((a, t) => a + t.qty * t.area, 0) / 1e6, floorM2: plan.floor.area / 1e6, sheets: nest.sheets, over: nest.over };
+}
+// === CADPOD:end
+
+// =====================================================================
+//  ROZRYS Z ZWCAD: ręcznie narysowana podłoga → plik .indexpod (polecenie DOINDEX) → stoisko → plan KUNA
+//  Lista w project.cad; wynik odczytu trzymany jako tekst JSON (Firestore nie przyjmuje tablic w tablicach).
+// =====================================================================
+const C_KPLANS = (TEST ? 'zztest_kuna_' : 'kuna_') + 'plans';
+const cadList = p => (p && p.cad) || [];
+const CAD_COLORS = ['#bee3f8', '#c6f6d5', '#fbd38d', '#e9d8fd', '#fed7e2', '#faf089', '#b2f5ea', '#fed7d7', '#e2e8f0', '#d6bcfa'];
+function cadPlanOf(e) {
+  const p = JSON.parse(e.data), h = e.holes || {};
+  p.types.forEach(t => { if (typeof h[t.k] === 'boolean') t.hole = h[t.k]; });
+  return p;
+}
+const cadSheet = e => ({ ...CP_SHEET, ...(e.sheet || {}) });
+const cadColor = (plan, k) => { const i = plan.types.findIndex(t => t.k === k); return i < 0 ? '#fff' : CAD_COLORS[i % CAD_COLORS.length]; };
+// miejsce na literę: punkt wewnątrz kształtu najdalej od boków
+function cadLabelPt(p) {
+  const b = cpBox(p);
+  const dist = (x, y) => p.reduce((m, a, i) => { const c = p[(i + 1) % p.length], dx = c[0] - a[0], dy = c[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy || 1))); return Math.min(m, Math.hypot(x - a[0] - t * dx, y - a[1] - t * dy)); }, Infinity);
+  let best = { x: b.x0 + b.w / 2, y: b.y0 + b.h / 2, d: -1 };
+  if (cpInside([best.x, best.y], p)) best.d = dist(best.x, best.y);
+  for (let i = 1; i < 12; i++) for (let j = 1; j < 12; j++) { const x = b.x0 + b.w * i / 12, y = b.y0 + b.h * j / 12; if (!cpInside([x, y], p)) continue; const d = dist(x, y); if (d > best.d * 1.15) best = { x, y, d }; }
+  return best;
+}
+function cadSvg(plan) {
+  const W = plan.floor.w, H = plan.floor.h, base = Math.max(W, H) / 34, hole = new Set(plan.types.filter(t => t.hole).map(t => t.k));
+  const d = p => 'M' + p.map(q => q[0] + ' ' + (H - q[1])).join('L') + 'Z';
+  const cells = plan.floor.cells.map(c => `<path d="${d(c.p)}" fill="${hole.has(c.k) ? '#fff' : c.k ? cadColor(plan, c.k) : '#feb2b2'}" stroke="#2d3748" stroke-width="1" vector-effect="non-scaling-stroke"${hole.has(c.k) ? ' stroke-dasharray="4 3"' : ''}/>`).join('');
+  const labs = plan.floor.cells.map(c => { const l = cadLabelPt(c.p), s = Math.min(base, Math.max(l.d, 0) * 1.2); return s < base / 6 ? '' : `<text x="${l.x}" y="${H - l.y}" font-size="${Math.round(s)}" text-anchor="middle" dominant-baseline="central">${esc(c.k || '?')}</text>`; }).join('');
+  const out = plan.floor.outline.map(o => `<path d="${d(o)}" fill="none" stroke="#1a202c" stroke-width="2" vector-effect="non-scaling-stroke"/>`).join('');
+  return `<svg class="cad-svg" viewBox="${-base / 8} ${-base / 8} ${W + base / 4} ${H + base / 4}" preserveAspectRatio="xMidYMid meet" data-noi18n>${cells}${out}${labs}</svg>`;
+}
+function cadShapeSvg(plan, t) {
+  const b = cpBox(t.p), s = Math.max(b.w, b.h) || 1;
+  return `<svg viewBox="${-s * .03} ${-s * .03} ${b.w + s * .06} ${b.h + s * .06}" width="56" height="34" preserveAspectRatio="xMidYMid meet"><path d="M${t.p.map(q => q[0] + ' ' + (b.h - q[1])).join('L')}Z" fill="${t.hole ? '#fff' : cadColor(plan, t.k)}" stroke="#2d3748" stroke-width="1" vector-effect="non-scaling-stroke"${t.hole ? ' stroke-dasharray="3 2"' : ''}/></svg>`;
+}
+const cadSize = (w, h) => `${lenPL(Math.max(w, h))} × ${lenPL(Math.min(w, h))} ${UNIT()}`;
+const cadN = (v, d = 1) => v.toLocaleString('pl-PL', { maximumFractionDigits: d });
+function cadCard(e) {
+  let plan;
+  try { plan = cadPlanOf(e); } catch (err) { return `<div class="cad-card"><b>${esc(e.file || 'rozrys')}</b> — nie da się odczytać <button class="btn btn-sm btn-red" data-cdel="${esc(e.id)}">✕</button></div>`; }
+  const sh = cadSheet(e), T = cpTotals(plan, sh), ro = isViewer(), dis = ro ? 'disabled' : '';
+  const declared = plan.types.some(t => t.declared);
+  const warn = plan.warn.concat(T.over ? [`${T.over} elem. nie mieści się na płycie ${lenPL(sh.W)} × ${lenPL(sh.H)} ${UNIT()}${sh.grain ? ' przy tym usłojeniu' : ''}`] : []);
+  const num = (k, v) => `<input type="number" min="0" step="${unitStep()}" data-sheet="${k}" value="${fromMM(v)}" ${dis}>`;
+  const k = e.kuna;
+  return `<div class="cad-card" data-cid="${esc(e.id)}">
+    <div class="cad-h"><div class="grow"><b data-noi18n>${esc(plan.dwg || e.file)}</b><small data-noi18n>${[plan.title, plan.mater, `${userLabel(e.by)} · ${fmtDateTime(e.at)}`].filter(Boolean).map(esc).join(' · ')}</small></div>
+      ${ro ? '' : `<button class="btn btn-sm btn-red" data-cdel="${esc(e.id)}" title="Usuń rozrys ze stoiska">✕</button>`}</div>
+    ${warn.length ? `<div class="cad-warn"><b>Sprawdź rysunek:</b>${warn.map(w => `<div>⚠ ${esc(w)}</div>`).join('')}</div>` : declared ? '<div class="cad-ok">✓ Sztuki na podłodze zgadzają się z legendą</div>' : ''}
+    <div class="cad-floor">${cadSvg(plan)}<div class="cad-cap">Podłoga ${cadSize(plan.floor.w, plan.floor.h)} · ${cadN(T.floorM2, 2)} m²</div></div>
+    <table class="cad-t"><thead><tr><th>Litera</th><th>Kształt</th><th>Wymiar</th><th>Na podłodze</th><th>W legendzie</th><th>m² / szt.</th><th>Płyta do cięcia</th></tr></thead><tbody>
+    ${plan.types.map(t => `<tr class="${t.hole ? 'hole' : ''}"><td><b data-noi18n>${esc(t.k)}</b></td><td>${cadShapeSvg(plan, t)}</td><td>${cadSize(t.w, t.h)}${t.p.length > 4 ? '<small>z wycięciem / skosem</small>' : ''}</td><td><b>${t.qty}</b></td>
+      <td class="${t.declared && t.declared !== t.qty ? 'bad' : ''}">${t.declared ? 'x' + t.declared : '—'}</td><td>${cadN(t.area / 1e6, 2)}</td>
+      <td><label class="cad-chk"><input type="checkbox" data-hole="${esc(t.k)}" ${t.hole ? '' : 'checked'} ${dis}><span>${t.hole ? 'otwór' : 'tak'}</span></label></td></tr>`).join('')}
+    </tbody></table>
+    <div class="cad-sum">
+      <div><b>${T.parts}</b><span>elementy</span></div>
+      <div><b>${cadN(T.m2, 2)}</b><span>m² elementów</span></div>
+      <div><b>${cadN(T.edgeM)}</b><span>m okleiny (pełne obwody)</span></div>
+      <div class="hl"><b>~${T.sheets}</b><span>płyt surowych (szacunek)</span></div>
+    </div>
+    <div class="cad-set"><span>Płyta surowa</span>${num('W', sh.W)}<span>×</span>${num('H', sh.H)}<span data-noi18n>${UNIT()}</span><span>obrzynek</span>${num('trim', sh.trim)}<span>rzaz</span>${num('kerf', sh.kerf)}
+      <span>usłojenie</span><select data-grain ${dis}><option value="">bez znaczenia</option><option value="x" ${sh.grain === 'x' ? 'selected' : ''}>wzdłuż długości podłogi</option><option value="y" ${sh.grain === 'y' ? 'selected' : ''}>w poprzek podłogi</option></select></div>
+    <div class="cad-kuna">${k ? `<span class="cad-sent">✓ w planie KUNA od ${fmtDateTime(k.at)} (${esc(userLabel(k.by))})${k.stale ? ' — <b>rozrys zmieniony, zaktualizuj</b>' : ''}</span>` : ''}
+      <span class="grow"></span>${ro ? '' : `<label>Termin <input type="date" data-due value="${esc(e.due || '')}"></label>
+      ${k ? `<button class="btn btn-sm" data-kdel="${esc(e.id)}">Usuń z planu</button>` : ''}<button class="btn btn-solid" data-ksend="${esc(e.id)}">📤 ${k ? 'Zaktualizuj w KUNA' : 'Wyślij do planu KUNA'}</button>`}</div>
+  </div>`;
+}
+let cadModal = null;
+async function cadSave(list) {
+  S.project.cad = list;
+  await DB.update(C_PROJECTS, S.project.id, { cad: list });
+  renderProjectHeader(); cadRender();
+}
+const cadPatch = (id, patch) => cadSave(cadList(S.project).map(x => x.id === id ? { ...x, ...patch } : x));
+function cadRender() {
+  const box = cadModal && cadModal.el.querySelector('#cad-list'); if (!box || !S.project) return;
+  const list = cadList(S.project).slice().sort((a, b) => String(b.at).localeCompare(String(a.at)));
+  box.innerHTML = list.length ? list.map(cadCard).join('') : '<div class="hint">Na tym stoisku nie ma jeszcze rozrysu z ZWCAD.</div>';
+  const get = id => cadList(S.project).find(x => x.id === id);
+  box.querySelectorAll('.cad-card[data-cid]').forEach(card => {
+    const id = card.dataset.cid, stale = e => e.kuna ? { kuna: { ...e.kuna, stale: true } } : {};
+    card.querySelectorAll('[data-hole]').forEach(c => c.onchange = () => { const e = get(id); cadPatch(id, { holes: { ...(e.holes || {}), [c.dataset.hole]: !c.checked }, ...stale(e) }); });
+    card.querySelectorAll('[data-sheet]').forEach(i => i.onchange = () => {
+      const e = get(id), key = i.dataset.sheet, v = toMM(i.value);
+      if (v === '' || ((key === 'W' || key === 'H') && !(v >= 100))) { toast('Podaj poprawny wymiar płyty', 'error'); return cadRender(); }
+      cadPatch(id, { sheet: { ...cadSheet(e), [key]: v }, ...stale(e) });
+    });
+    const gr = card.querySelector('[data-grain]'); if (gr) gr.onchange = () => { const e = get(id); cadPatch(id, { sheet: { ...cadSheet(e), grain: gr.value }, ...stale(e) }); };
+    const due = card.querySelector('[data-due]'); if (due) due.onchange = () => { const e = get(id); cadPatch(id, { due: due.value, ...stale(e) }); };
+  });
+  box.querySelectorAll('[data-ksend]').forEach(b => b.onclick = () => cadToKuna(b.dataset.ksend));
+  box.querySelectorAll('[data-kdel]').forEach(b => b.onclick = async () => {
+    const e = get(b.dataset.kdel); if (!e) return;
+    try { await cadKunaDrop(e); await cadPatch(e.id, { kuna: null }); addLog(S.project.id, `Rozrys ${e.file}: usunięty z planu KUNA`); toast('Usunięto z planu KUNA', 'success'); }
+    catch (err) { toast('Nie udało się: ' + err.message, 'error', 6000); }
+  });
+  box.querySelectorAll('[data-cdel]').forEach(b => b.onclick = async () => {
+    const e = get(b.dataset.cdel); if (!e) return;
+    if (!await confirmBox(`Usunąć rozrys <b>${esc(e.file)}</b> ze stoiska?${e.kuna ? ' Zniknie też z planu KUNA.' : ''}`, 'Usuń')) return;
+    try { if (e.kuna) await cadKunaDrop(e); await cadSave(cadList(S.project).filter(x => x.id !== e.id)); addLog(S.project.id, `Usunięto rozrys z ZWCAD: ${e.file}`); }
+    catch (err) { toast('Nie udało się: ' + err.message, 'error', 6000); }
+  });
+}
+const cadPlanId = e => S.project.id + '_' + e.id;
+const cadKunaDrop = e => DB.set(C_KPLANS, cadPlanId(e), { status: 'removed', removedAt: nowIso(), removedBy: S.me.id }, true);
+// słowa, po których KUNA podpowie, że pliki rozkroju do tego planu już przyszły
+const cadKeys = (...names) => [...new Set(names.join(' ').toLowerCase().split(/[^a-z0-9ąćęłńóśźż]+/).filter(w => w.length >= 4 && !/^(\d+|stoisko|stand|podloga|pogloga|podłoga|rozrys|targi|expo|test)$/.test(w)))].slice(0, 8);
+async function cadToKuna(id) {
+  const e = cadList(S.project).find(x => x.id === id); if (!e) return;
+  const plan = cadPlanOf(e), sh = cadSheet(e), T = cpTotals(plan, sh);
+  if (!T.parts) return toast('W tym rozrysie nie ma żadnej płyty do cięcia', 'error');
+  if (plan.warn.length && !await confirmBox(`Rozrys ma uwagi (${plan.warn.length}):<br>${plan.warn.map(w => '⚠ ' + esc(w)).join('<br>')}<br><br>Wysłać do planu KUNA mimo to?`, 'Wyślij mimo to', false)) return;
+  const at = nowIso(), doc = {
+    status: 'plan', pid: S.project.id, cadId: e.id, booth: S.project.name || '', dwg: plan.dwg || e.file, title: `${S.project.name || plan.dwg} — podłoga`,
+    mater: plan.mater, thick: plan.thick || 0, parts: T.parts, sheets: T.sheets, m2: Math.round(T.m2 * 100) / 100, floorM2: Math.round(T.floorM2 * 100) / 100, edgeM: Math.round(T.edgeM * 10) / 10,
+    sheetW: sh.W, sheetH: sh.H, due: e.due || '', note: plan.title || '', warns: plan.warn.length,
+    types: plan.types.map(t => ({ k: t.k, w: t.w, h: t.h, qty: t.qty, hole: !!t.hole, shape: t.p.length > 4 })),
+    keys: cadKeys(S.project.name || '', plan.dwg || ''), by: S.me.id, createdAt: (e.kuna && e.kuna.at) || at, updatedAt: at,
+  };
+  try {
+    await DB.set(C_KPLANS, cadPlanId(e), doc);
+    await cadPatch(id, { kuna: { at: doc.createdAt, by: S.me.id } });
+    addLog(S.project.id, `Rozrys ${e.file} wysłany do planu KUNA: ${T.parts} elem., ~${T.sheets} płyt`);
+    toast(`W planie KUNA: ${T.parts} elementów, ~${T.sheets} płyt`, 'success');
+  } catch (err) { toast('Nie udało się wysłać do KUNA: ' + err.message, 'error', 7000); }
+}
+async function cadImport(files) {
+  if (!S.project || isViewer()) return;
+  const pid = S.project.id;
+  for (const f of files) {
+    try {
+      const plan = cpAnalyze(cpParse(cpDecode(await f.arrayBuffer())));
+      if (!S.project || S.project.id !== pid) return;
+      const name = plan.dwg || f.name.replace(/\.indexpod$/i, ''), list = cadList(S.project), old = list.find(x => x.file === name);
+      const entry = { ...(old || { id: uid(), sheet: null, holes: {}, due: '', kuna: null }), file: name, at: nowIso(), by: S.me.id, data: JSON.stringify(plan) };
+      if (old && old.kuna) entry.kuna = { ...old.kuna, stale: true };
+      await cadSave(old ? list.map(x => x.id === old.id ? entry : x) : [...list, entry]);
+      addLog(pid, `${old ? 'Zaktualizowano' : 'Wczytano'} rozrys z ZWCAD: ${name}`);
+      toast(plan.warn.length ? `Wczytano ${name} — są uwagi do sprawdzenia (${plan.warn.length})` : `Wczytano ${name}`, plan.warn.length ? '' : 'success', 5000);
+    } catch (err) { console.warn(err); toast(`Nie udało się wczytać ${f.name}: ${err.message}`, 'error', 7000); }
+  }
+}
+function openCadDialog() {
+  if (!S.project) return;
+  if (cadModal && cadModal.el.isConnected) return cadRender();
+  const ro = isViewer();
+  cadModal = openModal({ title: '📐 Rozrys podłogi z ZWCAD', wide: true,
+    body: `<div class="fl-drop" id="cad-drop">${ro ? '' : `<div class="cad-how">W ZWCAD: raz wczytaj <b data-noi18n>DOINDEX.lsp</b> (APPLOAD), potem wpisz <b data-noi18n>DOINDEX</b>, zaznacz cały rozrys i Enter. Powstały plik <b data-noi18n>.indexpod</b> upuść tutaj albo na stoisko. <a href="DOINDEX.lsp" download="DOINDEX.lsp">⬇ Pobierz DOINDEX.lsp</a></div>`}<div id="cad-list"></div></div>`,
+    footer: `${ro ? '' : '<input type="file" id="cad-in" accept=".indexpod" multiple class="hidden"><button class="btn" id="cad-add">+ Wczytaj plik .indexpod</button>'}<button class="btn btn-solid" data-c>Zamknij</button>`,
+    onClose: () => { cadModal = null; } });
+  cadModal.el.querySelector('[data-c]').onclick = () => cadModal.close();
+  if (!ro) {
+    const fi = $('cad-in'), box = $('cad-drop');
+    fi.onchange = () => { const l = [...fi.files]; fi.value = ''; if (l.length) cadImport(l); };
+    $('cad-add').onclick = () => fi.click();
+    box.addEventListener('dragover', e => { if (hasFiles(e)) { e.preventDefault(); e.stopPropagation(); box.classList.add('drag'); } });
+    box.addEventListener('dragleave', () => box.classList.remove('drag'));
+    box.addEventListener('drop', e => { box.classList.remove('drag'); if (!hasFiles(e)) return; e.preventDefault(); e.stopPropagation(); cadImport([...e.dataTransfer.files]); });
+  }
+  cadRender();
 }
 
 // =====================================================================
@@ -4311,7 +4749,10 @@ $('pane-top').addEventListener('dragleave', () => { if (--dragDepth <= 0) { drag
 $('pane-top').addEventListener('drop', e => {
   dragDepth = 0; $('drop-hint').classList.add('hidden');
   if (!hasFiles(e) || isViewer()) return;
-  e.preventDefault(); addPhotoFiles([...e.dataTransfer.files]);
+  e.preventDefault();
+  const all = [...e.dataTransfer.files], cad = all.filter(f => /\.indexpod$/i.test(f.name)), rest = all.filter(f => !cad.includes(f));
+  if (cad.length) { openCadDialog(); cadImport(cad); }
+  if (rest.length) addPhotoFiles(rest);
 });
 
 // =====================================================================
