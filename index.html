@@ -1277,7 +1277,7 @@
               <label class="pchip" title="Głębokość stoiska (oś pionowa)"><i class="ti ti-arrows-vertical"></i><span>gł.</span><input type="text" inputmode="decimal" id="uf-sd"></label>
               <label class="pchip" title="Domyślna wysokość ścianek"><i class="ti ti-ruler-3"></i><span>wys.</span><select id="uf-sh"></select></label>
               <div class="pchip" title="Powierzchnia stoiska"><i class="ti ti-chart-area"></i><span>pole</span><b id="uf-sa" class="uf-area"></b></div>
-              <div class="pchip wide hidden" id="uf-fpoly-row" title="Podłoga ma własny kształt — rozrys płyt, 3D i Produkcja liczą się dla niego"><i class="ti ti-polygon"></i><span id="uf-fpoly-txt"></span><button type="button" class="btn btn-sm" id="uf-fpoly-reset" style="margin-left:auto">↺ prostokąt</button></div>
+              <div class="pchip wide hidden" id="uf-fpoly-row" title="Podłoga ma własny kształt — rozrys płyt, 3D i Produkcja liczą się dla niego"><i class="ti ti-polygon"></i><span id="uf-fpoly-txt"></span><button type="button" class="btn btn-sm" id="uf-fpoly-reset" style="margin-left:auto">↺ prostokąt</button></div>
               <div class="hidden" id="uf-fpoly-edges" style="grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px"></div>
               <label class="pchip wide uk" id="uf-extm-l" title="Wysłona tyłu na zamkniętym boku stoiska (za nim sąsiad): od 250 cm w górę albo po całości (cała wysokość ścianki). Na wizualizacji od strony sąsiada jako biała płachta."><i class="ti ti-fence"></i><span>wysłona tyłu</span><select id="uf-extm"><option value="0">brak</option><option value="top">od 250 cm</option><option value="full">po całości</option></select></label>
               <label class="pchip ue" id="uf-ext-l" title="Ścianka na zamkniętym boku (za nią sąsiad): do 248 cm bez wysłony, wyżej wysłona od 248 w górę"><i class="ti ti-fence"></i><span id="uf-ext-t">wysłony zewn.</span><input type="checkbox" id="uf-ext"></label>
@@ -1291,7 +1291,7 @@
             <div class="pchips">
               <label class="pchip wide" title="Pokaż rozrys płyt podłogowych na planie stoiska"><i class="ti ti-eye"></i><span>pokaż na planie</span><input type="checkbox" id="uf-fp-on" checked></label>
               <label class="pchip wide" title="Rozmiar formatki podłogi: dłuższy × krótszy bok. Standard to 200 × 90 cm, można wpisać inny, np. 100 × 90. Puste pole = standard"><i class="ti ti-dimensions"></i><span>formatka</span><input type="text" inputmode="decimal" id="uf-fp-bl" style="max-width:52px">×<input type="text" inputmode="decimal" id="uf-fp-bw" style="max-width:52px"><b id="uf-fp-bu" style="font-weight:600;color:var(--gray)"></b></label>
-              <label class="pchip wide" title="Kierunek płyt. Auto = taki układ, który daje najmniej płyt i cięć"><i class="ti ti-arrows-shuffle"></i><span>kierunek płyt</span><select id="uf-fp-dir"><option value="">auto — najmniej cięć</option><option value="x">płyty wzdłuż długości</option><option value="y">płyty wzdłuż głębokości</option></select></label>
+              <label class="pchip wide" title="Kierunek płyt. Auto = taki układ, który daje najmniej płyt i cięć"><i class="ti ti-arrows-shuffle"></i><span>kierunek płyt</span><select id="uf-fp-dir"><option value="">auto — najmniej cięć</option><option value="x">płyty wzdłuż długości</option><option value="y">płyty wzdłuż głębokości</option></select></label>
               <label class="pchip wide" title="Narożnik, od którego idą całe płyty — przycięte pasy lądują po przeciwnej stronie. Auto = od strony alejki (pasy od sąsiada)"><i class="ti ti-arrows-diagonal"></i><span>całe płyty od</span><select id="uf-fp-corner"><option value="">auto — od alejki</option><option value="ld">lewy dolny róg</option><option value="pd">prawy dolny róg</option><option value="lg">lewy górny róg</option><option value="pg">prawy górny róg</option></select></label>
               <label class="pchip wide" title="Grubość podłogi (nie wpływa na rozrys płyt): pokazywana na wizce z rozrysem, w Produkcji i w modelu 3ds Max. Kątownik aluminiowy 4 × 4 cm biegnie przy podłodze wzdłuż alejki"><i class="ti ti-ruler-measure"></i><span>grubość podłogi</span><input type="text" inputmode="decimal" id="uf-fp-th" placeholder="np. 3" style="max-width:64px"><b id="uf-fp-thu" style="font-weight:600;color:var(--gray)"></b></label>
               <label class="pchip wide" title="Wszystkie płyty i kawałki leżą w jednym kierunku (jak całe płyty A) — pasy przy krawędzi nie są obracane o 90°. Wyłączone = program może obracać kawałki, żeby zużyć mniej płyt"><i class="ti ti-layout-align-left"></i><span>jedna linia</span><input type="checkbox" id="uf-fp-al" checked></label>
@@ -2715,6 +2715,12 @@ function arcSegList(W, D, r) {
   return sg;
 }
 const arcLen = (W, D, r) => arcSegList(W, D, r).reduce((a, x) => a + x.len, 0);
+// strefy łuków na pasie [od, do] w mm od początku zadruku netto — na rysunkach przerywane kreski tam, gdzie prosta przechodzi w łuk (tylko informacyjnie)
+function arcZones(W, D, r) {
+  const z = []; let x = 0;
+  arcSegList(W, D, r).forEach(s => { if (s.k === 'łuk') { const l = z[z.length - 1]; if (l && l[1] === x) l[1] = x + s.len; else z.push([x, x + s.len]); } x += s.len; });
+  return z;
+}
 // wymiary zadruku wewnątrz: z wymiaru zewnętrznego odjęta grubość profilu (promień też)
 const arcInner = el => { const t = hangInset(el); return [Math.max(0, Number(el.w) - 2 * t), Math.max(0, depthOf(el) - 2 * t), Math.max(0, arcR(el) - t)]; };
 const arcSegsTxt = (W, D, r) => 'pas: ' + arcSegList(W, D, r).map(x => (x.k === 'łuk' ? '⌒ ' : '') + lenPL(x.len)).join(' + ') + ' ' + UNIT();
@@ -2805,9 +2811,9 @@ function planesOf(el) {
   const joined = (dimsMode(el) === 'flat' || dimsMode(el) === 'box') && base.length > 1;
   const out = base.map(([w, h], i) => {
     const bb = joined ? { l: i === 0 ? k.l : 0, r: i === base.length - 1 ? k.r : 0, t: k.t, b: k.b } : k;
-    return { label: mark + (i + 1), side: el.inside ? 'outside' : '', w, h, b: Math.max(k.l, k.r, k.t, k.b), bb, gw: w + bb.l + bb.r, gh: h + bb.t + bb.b, thumb: th[i] || '', ...(dimsMode(el) === 'arc' ? { segs: arcSegsTxt(Number(el.w), depthOf(el), arcR(el)) } : {}) };
+    return { label: mark + (i + 1), side: el.inside ? 'outside' : '', w, h, b: Math.max(k.l, k.r, k.t, k.b), bb, gw: w + bb.l + bb.r, gh: h + bb.t + bb.b, thumb: th[i] || '', ...(dimsMode(el) === 'arc' ? { segs: arcSegsTxt(Number(el.w), depthOf(el), arcR(el)), arcs: arcZones(Number(el.w), depthOf(el), arcR(el)) } : {}) };
   });
-  if (el.inside) { const inb = planeBaseIn(el, base); base.forEach(([, h], i) => { const iw = inb[i][0]; out.push({ label: mark + (base.length + i + 1), side: 'inside', w: iw, h, b: out[i].b, bb: out[i].bb, gw: iw + out[i].bb.l + out[i].bb.r, gh: out[i].gh, thumb: th[base.length + i] || '', ...(dimsMode(el) === 'arc' ? { segs: arcSegsTxt(...arcInner(el)) } : {}) }); }); }
+  if (el.inside) { const inb = planeBaseIn(el, base); base.forEach(([, h], i) => { const iw = inb[i][0]; out.push({ label: mark + (base.length + i + 1), side: 'inside', w: iw, h, b: out[i].b, bb: out[i].bb, gw: iw + out[i].bb.l + out[i].bb.r, gh: out[i].gh, thumb: th[base.length + i] || '', ...(dimsMode(el) === 'arc' ? { segs: arcSegsTxt(...arcInner(el)), arcs: arcZones(...arcInner(el)) } : {}) }); }); }
   return out;
 }
 const planeName = p => p.label + (p.side ? ' ' + p.side : '');
@@ -7302,6 +7308,15 @@ function renderGraph() {
     const netOverlay = (top, pls) => { const tw = pls.reduce((a2, q) => a2 + q.gw, 0), mh = Math.max(...pls.map(q => q.gh)), kx = FW / tw, ky = FH / mh; let cx = 0;
       return pls.map(q => { const r = `<rect x="${LM + (cx + q.bb.l) * kx}" y="${top + q.bb.t * ky}" width="${q.w * kx}" height="${q.h * ky}" fill="none" stroke="#e08a9d" stroke-width="1.2" stroke-dasharray="4 3"/>`; cx += q.gw; return r; }).join(''); };
     const hangFrame = hangBl ? `<svg class="gc-dsvg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${netOverlay(0, hangPl)}${insPl.length ? netOverlay(inTop, insPl) : ''}</svg>` : '';
+    // „Kwadrat + łuk”: przerywane kreski na granicach prosta / łuk i znaczek łuku nad strefą łuku (z białą obwódką — widoczne także na grafice)
+    const arcOverlay = (top, pls) => { const tw = pls.reduce((a2, q) => a2 + q.gw, 0), mh = Math.max(...pls.map(q => q.gh)), kx = FW / tw, ky = FH / mh; let cx = 0, o = '';
+      const two = (tag, geo, dash) => `<${tag} ${geo} fill="none" stroke="#fff" stroke-width="3" opacity=".85"/><${tag} ${geo} fill="none" stroke="#2d3748" stroke-width="1.2"${dash ? ' stroke-dasharray="4 3"' : ''}/>`;
+      pls.forEach(q => { const X = v => LM + (cx + q.bb.l + v) * kx, yt = top + q.bb.t * ky + 10;
+        (q.arcs || []).forEach(([a, b]) => { [a, b].filter(v => v > 0 && v < q.w).forEach(v => o += two('line', `x1="${X(v)}" y1="${top}" x2="${X(v)}" y2="${top + FH}"`, true));
+          if (X(b) - X(a) >= 18 && FH >= 22) { const m = (X(a) + X(b)) / 2; o += two('path', `d="M${m - 7} ${yt}Q${m} ${yt - 9} ${m + 7} ${yt}"`); } });
+        cx += q.gw; });
+      return o; };
+    const hangArcs = hangPl.some(q => (q.arcs || []).length) ? `<svg class="gc-dsvg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${arcOverlay(0, hangPl)}${insPl.length ? arcOverlay(inTop, insPl) : ''}</svg>` : '';
     // Blackback standard / Folia: na grafice drzwi ramka w miejscu drzwi — sam przerywany kontur, bez wypełnienia
     const doorFrame = e.doorFor && dims && bx && !(e.seg || e.wyslona)
       ? `<svg class="gc-dsvg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><rect x="${LM + bw}" y="${bh}" width="${FW - bw - bwR}" height="${FH - bh - bhB}" fill="none" stroke="#3182ce" stroke-width="1.8" stroke-dasharray="7 4"/></svg>` : '';
@@ -7327,7 +7342,7 @@ function renderGraph() {
       const net = bx ? `<svg class="gc-dsvg" width="${FW}" height="${FH}" viewBox="0 0 ${FW} ${FH}"><rect x="${bw}" y="${bh}" width="${Math.max(1, FW - bw - bwR)}" height="${Math.max(1, FH - bh - bhB)}" fill="none" stroke="#e8527a" stroke-width=".75" stroke-dasharray="5 3"/></svg>` : '';
       return `<div class="gc-mt" style="width:${FW}px;height:${FH}px"><div class="gc-frame${u ? ' has-thumb has-img' : ''}" data-eid="${eRaw.id}" data-pi="${i}"${ratioAttr(u, 'm' + i)} style="left:0;top:0;width:${FW}px;height:${FH}px" title="${u ? 'Aby wkleić nową grafikę, najpierw usuń obecną (✕)' : 'Kliknij, aby wkleić grafikę ze schowka (albo upuść tu plik)'}">${u ? `<img src="${esc(u)}" data-raster="${esc(u)}" alt="" draggable="false"><span class="x" data-rm="${eRaw.id}" title="Usuń miniaturę">✕</span>` : '+ grafika'}</div>${net}${gcMk(lb, q, false)}</div>`;
     }).join('');
-    const bodyHtml = `<div class="gc-body" style="width:${W + QW}px;height:${H}px"><svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${svg}</svg>${frame}${frameIn}${doorLayer}${doorFrame}${netFrame}${seamLayer}${hangFrame}${QW ? `<div class="gc-qty" style="left:${LM + FW + 10}px" title="${qtyOf(e)} szt.">×${qtyOf(e)}</div>` : ''}${eRaw.multi ? gcMk(mLabs[0], pieceQty(eRaw, 0), true) : ''}</div>`;
+    const bodyHtml = `<div class="gc-body" style="width:${W + QW}px;height:${H}px"><svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${svg}</svg>${frame}${frameIn}${doorLayer}${doorFrame}${netFrame}${seamLayer}${hangFrame}${hangArcs}${QW ? `<div class="gc-qty" style="left:${LM + FW + 10}px" title="${qtyOf(e)} szt.">×${qtyOf(e)}</div>` : ''}${eRaw.multi ? gcMk(mLabs[0], pieceQty(eRaw, 0), true) : ''}</div>`;
     const mCols = eRaw.multi ? Math.max(1, Math.min(mLabs.length, Math.floor(640 / (FW + 8)))) : 1;
     const cardW = eRaw.multi ? Math.max(240, W + (mCols - 1) * (FW + 8)) : Math.max(W + QW, 240);
     return `<div class="gc ${e.id === S.selId ? 'sel' : ''} ${pos ? 'abs' : ''} ${isAlert(e) ? 'alert' : ''}" data-eid="${e.id}" style="--c:${colorOf(e)};width:${cardW}px;${pos ? `left:${+pos.x}px;top:${+pos.y}px` : ''}">
@@ -12402,6 +12417,14 @@ async function renderIndexA3(stamp) {
             const tw = pls.reduce((a2, q) => a2 + q.gw, 0), mh = Math.max(...pls.map(q => q.gh)), kx = FW / tw, ky = FH / mh, bl = pls.some(q => hangBleedAny(q.bb));
             const rowY = i => sy + FH + 36 + i * 46, rx = (v, row) => ext(v, sy + FH, v, rowY(row) + 4);
             if (bl) { g.setLineDash([10, 7]); g.strokeStyle = '#f4a6b4'; g.lineWidth = 2; let c2 = fx; pls.forEach(q => { g.strokeRect(c2 + q.bb.l * kx, sy + q.bb.t * ky, q.w * kx, q.h * ky); c2 += q.gw * kx; }); g.setLineDash([]); }
+            if (!noFrame) {       // „Kwadrat + łuk”: przerywane kreski na granicach prosta / łuk i znaczek łuku (informacyjnie, jak w widoku)
+              const two = (path, dash) => { for (const [col, lw, ds] of [['rgba(255,255,255,.85)', 6, []], ['#2d3748', 2.2, dash]]) { g.strokeStyle = col; g.lineWidth = lw; g.setLineDash(ds); g.beginPath(); path(); g.stroke(); } g.setLineDash([]); };
+              let c3 = fx;
+              pls.forEach(q => { const X = v => c3 + (q.bb.l + v) * kx, yt = sy + q.bb.t * ky + 28;
+                (q.arcs || []).forEach(([a, b]) => { [a, b].filter(v => v > 0 && v < q.w).forEach(v => two(() => { g.moveTo(X(v), sy); g.lineTo(X(v), sy + FH); }, [10, 7]));
+                  if (X(b) - X(a) >= 36 && FH >= 44) { const m = (X(a) + X(b)) / 2; two(() => g.arc(m, yt, 22, Math.PI * 1.22, Math.PI * 1.78), []); } });
+                c3 += q.gw * kx; });
+            }
             const nxa = fx + pls[0].bb.l * kx, nxb = fx + FW - pls[pls.length - 1].bb.r * kx;
             let row = 0, cx = fx;
             if (pls.length > 1) { pls.forEach(q => { const xa = cx + q.bb.l * kx, xb = cx + (q.gw - q.bb.r) * kx; rx(xa, row); rx(xb, row); hDim(xa, xb, rowY(row), q.w); cx += q.gw * kx; }); row++; }   // każda płaszczyzna: wymiar netto
