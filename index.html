@@ -5016,9 +5016,10 @@ function sdSpecs(e) {
     const all = planesOf(e) || [], out = [];
     [['o', all.filter(p => p.side !== 'inside'), ''], ['i', all.filter(p => p.side === 'inside'), '_wewn']].forEach(([key, pl, ex]) => {
       if (!pl.length) return;
-      const W = pl.reduce((a, p) => a + p.gw, 0), H = Math.max(...pl.map(p => p.gh)), t = Math.max(...pl.map(p => p.bb.t)), hn = Math.max(...pl.map(p => p.h)), gv = []; let x = 0;
-      pl.forEach(p => { gv.push(px(x + p.bb.l), px(x + p.bb.l + p.w)); x += p.gw; });
-      out.push({ key, cat, name: nm(W, H, ex), wPx: px(W), hPx: px(H), gv: [...new Set(gv)], gh: [px(t), px(t + hn)] });
+      const W = pl.reduce((a, p) => a + p.gw, 0), H = Math.max(...pl.map(p => p.gh)), t = Math.max(...pl.map(p => p.bb.t)), hn = Math.max(...pl.map(p => p.h)), gv = [], ga = []; let x = 0;
+      pl.forEach(p => { gv.push(px(x + p.bb.l), px(x + p.bb.l + p.w)); (p.arcs || []).forEach(z => z.forEach(v => { if (v > 0 && v < p.w) ga.push(px(x + p.bb.l + v)); })); x += p.gw; });
+      // „Kwadrat + łuk”: do prowadnic spadu dochodzą pionowe prowadnice na granicach prosta / łuk (gv0 — same prowadnice spadu, jak w plikach sprzed tej zmiany)
+      out.push({ key, cat, name: nm(W, H, ex), wPx: px(W), hPx: px(H), gv: [...new Set([...gv, ...ga])], gh: [px(t), px(t + hn)], ...(ga.length ? { gv0: [...new Set(gv)] } : {}) });
     });
     return out;
   }
@@ -5081,6 +5082,11 @@ async function sdReg(e, key, rec) { e.druk = { ...(e.druk || {}), [key]: rec }; 
 async function sdListGet(pid) { try { const db = await sdIdb(); return await new Promise(res => { const r = db.transaction('h').objectStore('h').get(pid + '|pliki'); r.onsuccess = () => res(r.result || []); r.onerror = () => res([]); }); } catch (e) { return []; } }
 async function sdListSet(pid, list) { try { const db = await sdIdb(); await new Promise(res => { const t = db.transaction('h', 'readwrite'); t.objectStore('h').put(list, pid + '|pliki'); t.oncomplete = () => res(); t.onerror = () => res(); }); } catch (e) { } }
 async function sdTry(dir, name) { try { return await dir.getFileHandle(name); } catch (e) { return null; } }
+async function sdSameBytes(a, b) {
+  if (a.size !== b.size) return false;
+  const [x, y] = (await Promise.all([a.arrayBuffer(), b.arrayBuffer()])).map(v => new Uint8Array(v));
+  return x.every((v, i) => v === y[i]);
+}
 // przeniesienie pliku (bez nadpisywania — w razie potrzeby dopisek (2), (3)…); Chrome bez move(): kopia i usunięcie
 async function sdMove(fromDir, name, toDir) {
   const fh = await fromDir.getFileHandle(name); let nm = name;
@@ -5095,7 +5101,7 @@ async function sdSync(o = {}) {
   let perm = 'prompt'; try { perm = await dir.queryPermission({ mode: 'readwrite' }); if (perm !== 'granted' && o.ask) perm = await dir.requestPermission({ mode: 'readwrite' }); } catch (e) { /* bez zgody */ }
   if (perm !== 'granted') { sdBtnRefresh(); return; }
   if (!(await sdAlive(dir))) { sdBtnRefresh(); if (!o.quiet) toast('Folder stoiska jest niedostępny' + (p.diskPath ? ' (' + p.diskPath + ')' : '') + ' — dysk odłączony? Pliki sprawdzę po podłączeniu', 'error', 6000); return; }
-  SD.busy = true; let made = 0, thumbs = 0, errs = 0, moved = 0, found = 0, conf = []; const t = o.quiet ? null : toast('Sprawdzam folder stoiska…', '', 300000);
+  SD.busy = true; let made = 0, thumbs = 0, errs = 0, moved = 0, found = 0, guided = 0, conf = []; const t = o.quiet ? null : toast('Sprawdzam folder stoiska…', '', 300000);
   const known = new Set(S.elements.flatMap(e => Object.values(e.druk || {}).map(r => (r.c || '') + '/' + r.n)));     // pliki wszystkich elementów (nie przejmujemy cudzego)
   const listNow = [];
   try {
@@ -5125,14 +5131,29 @@ async function sdSync(o = {}) {
               const blob = await EmptyTiff.make({ wPx: f.wPx, hPx: f.hPx, dpi: 96, guidesV: f.gv, guidesH: f.gh, desc: 'INDEX ' + f.name });
               fh = await sub.getFileHandle(f.name, { create: true }); const w = await fh.createWritable(); await w.write(blob); await w.close();
             } finally { tt.remove(); }
-            const file = await fh.getFile(); await sdReg(e, f.key, { n: f.name, s: file.size, c: f.cat }); made++; listNow.push({ eid: e.id, c: f.cat, n: f.name });
+            const file = await fh.getFile(); await sdReg(e, f.key, { n: f.name, s: file.size, c: f.cat, ...(f.gv0 ? { lg: f.gv.join(' ') } : {}) }); made++; listNow.push({ eid: e.id, c: f.cat, n: f.name });
             // poprzedni pusty plik tego elementu pod starą nazwą (np. po zmianie wymiaru) — znika, jeśli nikt go nie wypełnił
             if (reg && reg.n && reg.n !== f.name && !reg.filled) { try { const os = await dir.getDirectoryHandle(reg.c || f.cat), of = await (await os.getFileHandle(reg.n)).getFile(); if (of.size === reg.s) { await os.removeEntry(reg.n); addLog(p.id, `Folder stoiska: usunięto pusty plik pod starą nazwą ${reg.c || f.cat}/${reg.n}`, e.id); } } catch (er) { /* nie ma już starego pliku */ } }
             addLog(p.id, `Folder stoiska: utworzono pusty plik ${f.cat}/${f.name}`, e.id);
             continue;
           }
           listNow.push({ eid: e.id, c: f.cat, n: name });
-          const file = await fh.getFile(), rg = (e.druk || {})[f.key];
+          const file = await fh.getFile(), rg = (e.druk || {})[f.key], lg = f.gv0 ? f.gv.join(' ') : '';
+          // pusty plik „Kwadrat + łuk” bez aktualnych prowadnic łuków: podmieniamy tylko wtedy, gdy co do bajtu jest naszym pustym plikiem (nikt w nim nic nie zapisał)
+          if (lg && rg && rg.n === name && name === f.name && file.size === rg.s && !rg.filled && rg.lg !== lg && !SD.asked.has('lg|' + f.cat + '/' + name + '|' + lg)) {
+            SD.asked.add('lg|' + f.cat + '/' + name + '|' + lg);                          // nieudana próba nie powtarza się co minutę
+            const tt = toast(`Folder stoiska: dodaję prowadnice łuków w ${f.cat}/${name}…`, '', 120000);
+            try {
+              const mkTif = gv => EmptyTiff.make({ wPx: f.wPx, hPx: f.hPx, dpi: 96, guidesV: gv, guidesH: f.gh, desc: 'INDEX ' + f.name });
+              let size = file.size;
+              if (await sdSameBytes(file, await mkTif(rg.lg ? rg.lg.split(' ').map(Number) : f.gv0))) {
+                const blob = await mkTif(f.gv), w = await fh.createWritable(); await w.write(blob); await w.close(); size = (await fh.getFile()).size; guided++;
+                addLog(p.id, `Folder stoiska: w pustym pliku ${f.cat}/${name} dodano prowadnice na granicach łuków`, e.id);
+              }
+              await sdReg(e, f.key, { ...rg, s: size, lg });
+            } finally { tt.remove(); }
+            continue;
+          }
           if (rg && rg.n === name && file.size === rg.s) continue;                       // bez zmian
           const ours = rg && rg.n === name, filled = ours || file.size > Math.max(5e6, f.wPx * f.hPx * 5 / 200);
           if (filled) {
@@ -5142,7 +5163,7 @@ async function sdSync(o = {}) {
             await DB.update(pElements(p.id), e.id, upd); thumbs++;
             addLog(p.id, `Miniatura elementu ${markOf(e)} z wypełnionego pliku ${f.cat}/${name}`, e.id);
           }
-          await sdReg(e, f.key, { n: name, s: file.size, c: f.cat, ...(name !== f.name ? { x: f.name } : {}), ...(filled ? { filled: nowIso() } : rg && rg.filled ? { filled: rg.filled } : {}) });
+          await sdReg(e, f.key, { n: name, s: file.size, c: f.cat, ...(name !== f.name ? { x: f.name } : {}), ...(filled ? { filled: nowIso() } : rg && rg.filled ? { filled: rg.filled } : {}), ...(rg && rg.lg ? { lg: rg.lg } : {}) });
         } catch (er) { errs++; console.warn('folder stoiska', f.name, er); }
       }
     }
@@ -5174,7 +5195,7 @@ async function sdSync(o = {}) {
       await sdListSet(p.id, listNow);
     }
   } finally { SD.busy = false; if (t) t.remove(); sdBtnRefresh(); }
-  const msg = [made ? made + ' nowych pustych plików' : '', thumbs ? thumbs + ' miniatur z wypełnionych plików' : '', moved ? moved + ' plików usuniętych elementów przeniesionych do „Stare”' : '', found ? found + ' plików ze zmienioną nazwą rozpoznanych' : ''].filter(Boolean);
+  const msg = [made ? made + ' nowych pustych plików' : '', guided ? guided + ' pustych plików z dodanymi prowadnicami łuków' : '', thumbs ? thumbs + ' miniatur z wypełnionych plików' : '', moved ? moved + ' plików usuniętych elementów przeniesionych do „Stare”' : '', found ? found + ' plików ze zmienioną nazwą rozpoznanych' : ''].filter(Boolean);
   if (msg.length) toast('Folder stoiska: ' + msg.join(', '), 'success', 7000);
   else if (!o.quiet) toast('Folder stoiska: wszystkie pliki są na miejscu', 'success', 3000);
   if (errs && !o.quiet) toast(`Folder stoiska: ${errs} plików nie udało się obsłużyć (szczegóły w konsoli)`, 'error', 6000);
