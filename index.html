@@ -2357,6 +2357,10 @@ function startPresence() {
 }
 // w samouczku i pokazie z lektorką widać interfejs zwykłego użytkownika (bez Turbo, Zlecenia, Archiwum X)
 const isAdmin = () => !!(S.me && S.me.admin) && (!S.tour || !!S.tour.pro);
+// Manager (pole `manager` w koncie, rolę nadaje administrator) prowadzi stoiska: zakłada i edytuje stoiska i targi, ustawia terminy,
+// „Zlecenie”, pliki stoiska. Nie usuwa, nie archiwizuje, nie zarządza kontami ani ustawieniami produkcyjnymi.
+const isManager = () => !!(S.me && S.me.manager && !S.me.admin && !S.me.viewer) && (!S.tour || !!S.tour.pro);
+const canRun = () => isAdmin() || isManager();
 // funkcje włączane per konto w panelu użytkowników (u.features): domyślnie Ultra Frame mają wszyscy poza podglądem, Offset Wizard — administratorzy
 const FEATS = [['uf', 'Ultra Frame', u => !u.viewer], ['ow', 'Offset Wizard', u => !!u.admin]];
 const CREATURES = [['alpaca', '🦙 Alpaka (stroje sezonowe)'], ['avengers', '🦸 Avengersi (losowo: Iron Man, Kapitan Ameryka, Thor, Hulk, Czarna Wdowa, Spider-Man)'], ['goku', '🐉 Son Goku (Dragon Ball)'], ['none', '🚫 Brak biegającego stworka']];
@@ -2474,7 +2478,7 @@ function toggleUserMenu(ev) {
   const r = $('avatar').getBoundingClientRect();
   m.style.right = (window.innerWidth - r.right) + 'px';
   m.style.top = (r.bottom + 6) + 'px';
-  m.innerHTML = `<div class="mh"><b>${esc(S.me.name || S.me.login)}</b><br>${esc(S.me.company || '')}${isAdmin() ? ' · administrator' : isViewer() ? ' · tylko podgląd' : ''}</div>
+  m.innerHTML = `<div class="mh"><b>${esc(S.me.name || S.me.login)}</b><br>${esc(S.me.company || '')}${isAdmin() ? ' · administrator' : isManager() ? ' · manager' : isViewer() ? ' · tylko podgląd' : ''}</div>
     ${isAdmin() ? `<div class="mi" data-a="users">👥 Użytkownicy</div>
     <div class="mi" data-a="types">🏷️ Typy elementów</div>
     <div class="mi" data-a="backup">💾 Kopia wszystkich projektów (JSON)</div><div class="sep"></div>` : ''}
@@ -3260,7 +3264,7 @@ function goHome() {
   showScreen('screen-home');
   $('hdr-project').classList.add('hidden');
   $('hdr-cd').innerHTML = '';
-  $('hdr-actions').innerHTML = (isAdmin() ? `<button class="btn" onclick="openProjectForm()">+ Nowy projekt</button>` : '') + owBtn();
+  $('hdr-actions').innerHTML = (canRun() ? `<button class="btn" onclick="openProjectForm()">+ Nowy projekt</button>` : '') + owBtn();
   history.replaceState(null, '', location.pathname + (MODE_QS ? '?' + MODE_QS : ''));
   renderHome();
   renderSide();
@@ -3282,7 +3286,7 @@ function renderHome() {
   if (!list.length) {
     g.innerHTML = `<div class="empty-state" style="grid-column:1/-1">${
       S.projects.filter(canSee).length ? 'Brak bieżących projektów — zobacz „Wszystkie".' :
-      isAdmin() ? 'Nie ma jeszcze żadnego projektu.<br>Załóż pierwszy przyciskiem <b>+ Nowy projekt</b>.' :
+      canRun() ? 'Nie ma jeszcze żadnego projektu.<br>Załóż pierwszy przyciskiem <b>+ Nowy projekt</b>.' :
       'Nie masz jeszcze dostępu do żadnego projektu.<br>Administrator przypisze Cię do stoiska.'}</div>`;
     return;
   }
@@ -3376,7 +3380,7 @@ function sideTarget() {
 function renderSide() {
   if (!S.me || !sideState.open) return;
   setTimeout(sdSideIcons, 0);         // ikonki folderu stoiska (uchwyty folderów w IndexedDB tego komputera)
-  const adm = isAdmin(), showArch = adm && S.showArch;
+  const adm = isAdmin(), run = canRun(), showArch = adm && S.showArch;
   const stands = S.projects.filter(canSee).filter(p => showArch || !standArchived(p));
   // ręczna kolejność (sideOrder) ma pierwszeństwo, reszta jak dotąd
   const fairs = S.fairs.filter(f => canSeeFair(f) && (showArch || !f.archived)).sort((a, b) => ((a.sideOrder ?? Infinity) - (b.sideOrder ?? Infinity)) || fairSort(a, b));
@@ -3390,13 +3394,13 @@ function renderSide() {
     const open = sideState.fairs.has(f.id), real = f.id !== '_none';
     list.sort((a, b) => ((a.sideOrder ?? Infinity) - (b.sideOrder ?? Infinity)) || a.name.localeCompare(b.name, 'pl'));
     return `<div class="fair-row ${sel && sel.kind === 'fair' && sel.id === f.id ? 'sel' : ''} ${f.archived ? 'arch' : ''}" ${adm && real ? `draggable="true" data-kind="fair" data-id="${f.id}" data-group="fairs"` : ''}
-        onclick="sideClickFair('${f.id}')" ${adm && real ? `ondblclick="openFairForm('${f.id}')"` : ''}>
+        onclick="sideClickFair('${f.id}')" ${run && real ? `ondblclick="openFairForm('${f.id}')"` : ''}>
         <span class="car">${open ? '▾' : '▸'}</span>
         <div class="fgrow"><div class="fn">${esc(f.name)}${f.archived ? '<span class="arch-tag">archiwum</span>' : ''}</div>
           ${real ? `<div class="fm">${esc([f.city, fairDates(f)].filter(Boolean).join(' · ') || 'brak terminów')}</div>` : ''}</div>
         <span class="fc" title="Liczba stoisk">${list.length}</span>
         ${real ? `<button class="add" title="Nowe stoisko na tych targach" onclick="event.stopPropagation(); openProjectForm(null, '${f.id}')">+</button>` : ''}
-        ${adm && real ? `<button class="ed" title="Edytuj targi" onclick="event.stopPropagation(); openFairForm('${f.id}')">✎</button>` : ''}
+        ${run && real ? `<button class="ed" title="Edytuj targi" onclick="event.stopPropagation(); openFairForm('${f.id}')">✎</button>` : ''}
       </div>` + (!open ? '' : list.length ? list.map(p => `
       <div class="stand-row ${sel && sel.kind === 'stand' && sel.id === p.id ? 'sel' : ''} ${p.id === openPid ? 'open' : ''} ${p.archived ? 'arch' : ''}" onclick="sideClickStand('${p.id}')" ${adm ? `draggable="true" data-kind="stand" data-id="${p.id}" data-group="${f.id}"` : ''}>
         <span class="sn">${esc(p.name)}</span>${p.archived ? '<span class="arch-tag">archiwum</span>' : ''}<span class="sd-ic" data-sdp="${p.id}"></span>
@@ -3410,9 +3414,9 @@ function renderSide() {
   $('side-acts').innerHTML = `
     <button class="btn btn-sm" onclick="openFairForm()">+ New fairs</button>
     <button class="btn btn-sm" onclick="newStandFromSide()">+ New stand</button>
-    ${adm ? `<span style="flex:1"></span>
-    ${t && t.kind === 'stand' ? `<button class="btn btn-sm" onclick="openCopyStand('${t.id}')" title="Kopiuj stoisko (np. na kolejną edycję targów)">Copy</button>` : ''}
-    <button class="btn btn-sm" onclick="sideArchive()" ${t ? '' : 'disabled'}>${t && t.obj.archived ? 'Unarchive' : 'Archive'}</button>
+    ${run ? `<span style="flex:1"></span>
+    ${t && t.kind === 'stand' ? `<button class="btn btn-sm" onclick="openCopyStand('${t.id}')" title="Kopiuj stoisko (np. na kolejną edycję targów)">Copy</button>` : ''}` : ''}
+    ${adm ? `<button class="btn btn-sm" onclick="sideArchive()" ${t ? '' : 'disabled'}>${t && t.obj.archived ? 'Unarchive' : 'Archive'}</button>
     <button class="btn btn-sm btn-red" onclick="sideDelete()" ${t ? '' : 'disabled'}>Delete</button>` : ''}`;
   $('side-sel').innerHTML = t ? `Zaznaczone: <b>${t.kind === 'fair' ? 'targi' : 'stoisko'} „${esc(t.obj.name)}"</b>`
     : (adm ? 'Kliknij targi lub stoisko, aby je zaznaczyć' : '');
@@ -3493,18 +3497,18 @@ function packOf(p) {
   return pk;
 }
 const packField = (id, value, hint = true) => `<div class="fld"><label>Deadline pakowania</label>
-  <input type="datetime-local" id="${id}" value="${esc(value || '')}" ${isAdmin() ? '' : 'disabled'}>
+  <input type="datetime-local" id="${id}" value="${esc(value || '')}" ${canRun() ? '' : 'disabled'}>
   <div class="hint ${hint ? '' : 'hidden'}">Ustawia się sam: ${PACK_DAYS} dni przed startem targów.</div></div>`;
 const deadlineField = (id, value, hint = true) => `<div class="fld"><label>Deadline graficzny</label>
-  <input type="datetime-local" id="${id}" value="${esc(value || '')}" ${isAdmin() ? '' : 'disabled'}>
-  <div class="hint ${hint ? '' : 'hidden'}">Ustawia się sam: ${DEADLINE_DAYS} dni przed startem targów.${isAdmin() ? ' Jako administrator możesz go przesunąć.' : ' Zmienić może tylko administrator.'}</div></div>`;
+  <input type="datetime-local" id="${id}" value="${esc(value || '')}" ${canRun() ? '' : 'disabled'}>
+  <div class="hint ${hint ? '' : 'hidden'}">Ustawia się sam: ${DEADLINE_DAYS} dni przed startem targów.${canRun() ? ' Możesz go przesunąć.' : ' Zmienić może administrator lub manager.'}</div></div>`;
 // podpina przeliczanie: zmiana startu przestawia deadline, dopóki admin nie ustawił go ręcznie
 function wireAutoDeadline(startId, dlId, auto = autoDeadline) {
   const st = $(startId), dl = $(dlId);
   let manual = !!dl.value && dl.value !== auto(st.value);
   if (!dl.value && st.value) dl.value = auto(st.value);
   dl.addEventListener('input', () => { manual = !!dl.value; });
-  const sync = () => { if (!manual || !isAdmin()) dl.value = auto(st.value); };
+  const sync = () => { if (!manual || !canRun()) dl.value = auto(st.value); };
   st.addEventListener('input', sync); st.addEventListener('change', sync);
   return { setManual: v => { manual = v; } };
 }
@@ -3925,7 +3929,7 @@ function openProjectForm(pid, fairId) { if (isViewer()) return;
       <div class="fld"><label>Folder stoiska na dysku</label>
         <div style="display:flex;gap:6px;align-items:center"><input type="text" id="pf-dir" value="${esc(p.diskPath || '')}" placeholder="np. D:\\Targi\\2026\\Kuba 2" style="flex:1;min-width:0"><button type="button" class="btn" id="pf-dirb" title="Wskaż ten folder — INDEX będzie w nim tworzył pliki do druku (na tym komputerze)">📁 Wskaż folder…</button><label class="pchip" title="Wyłączone: INDEX nie tworzy i nie sprawdza plików tego stoiska (ścieżka i folder zostają zapamiętane)" style="white-space:nowrap;cursor:pointer"><input type="checkbox" id="pf-diruse" ${p.diskUse === false ? '' : 'checked'}> użyj folderu</label></div>
         <div class="hint" id="pf-dirh">INDEX tworzy w nim puste pliki do druku (TIFF CMYK 96 dpi, przezroczyste płótno, prowadnice na spadach): Tekstylia (Blackback, Lightbox), Vinyls (folia), Susp (podwieszenia). Wypełniony plik → miniatura na stronie.</div></div>`,
-    footer: `${pid && isAdmin() ? '<button class="btn btn-red" id="pf-del">Usuń stoisko</button><button class="btn" id="pf-copy" style="margin-right:auto" title="Nowe stoisko z tymi samymi wizkami i elementami — np. na kolejną edycję targów">⧉ Kopiuj stoisko</button>' : ''}
+    footer: `${pid && isAdmin() ? '<button class="btn btn-red" id="pf-del">Usuń stoisko</button>' : ''}${pid && canRun() ? '<button class="btn" id="pf-copy" style="margin-right:auto" title="Nowe stoisko z tymi samymi wizkami i elementami — np. na kolejną edycję targów">⧉ Kopiuj stoisko</button>' : ''}
       <button class="btn" data-c>Anuluj</button><button class="btn btn-solid" id="pf-ok">${pid ? 'Zapisz' : 'Utwórz'}</button>`,
   });
   m.el.querySelector('[data-c]').onclick = () => m.close();
@@ -3940,7 +3944,7 @@ function openProjectForm(pid, fairId) { if (isViewer()) return;
     $('pf-dirh').innerHTML = `Wybrany folder: <b>${esc(pickedDir.name)}</b> — po zapisie INDEX utworzy w nim pliki do druku. Wpisz też pełną ścieżkę (do informacji dla innych).`;
   };
   m.el.querySelectorAll('#pf-num button').forEach(b => b.onclick = () => { numbering = b.dataset.v; m.el.querySelectorAll('#pf-num button').forEach(x => x.classList.toggle('on', x === b)); });
-  if (pid && isAdmin()) $('pf-copy').onclick = () => { m.close(); openCopyStand(pid); };
+  if (pid && canRun()) $('pf-copy').onclick = () => { m.close(); openCopyStand(pid); };
   const team = clone(p.team || []);
   const renderTeam = () => {
     $('pf-team').innerHTML = S.users.map(u => {
@@ -4064,7 +4068,7 @@ async function openProject(pid) {
   }));
   S.unsubProject.push(DB.sub(pElements(pid), rows => {
     S.elements = elOrder(rows.map(normalizeEl));
-    if (S.project && isAdmin()) { const b = [...$('hdr-actions').querySelectorAll('button')].find(x => /openFilesDialog/.test(x.getAttribute('onclick') || '')); if (b) { const n = standFileCount(S.project); b.textContent = '📎 Pliki' + (n ? ' (' + n + ')' : ''); } }
+    if (S.project && canRun()) { const b = [...$('hdr-actions').querySelectorAll('button')].find(x => /openFilesDialog/.test(x.getAttribute('onclick') || '')); if (b) { const n = standFileCount(S.project); b.textContent = '📎 Pliki' + (n ? ' (' + n + ')' : ''); } }
     if (S.selId && !S.elements.find(e => e.id === S.selId)) S.selId = null;
     renderOverlay(); renderElements(); syncProjectStats(); updateHint();
     autoDoorThumbs();
@@ -4112,8 +4116,8 @@ function renderProjectHeader() {
   $('hdr-cd').innerHTML = ''; // w projekcie odlicza zegar-butla obok tabeli
   updateClock(); renderTodoBtn();
   $('hdr-actions').innerHTML = `
-    ${isAdmin() ? `<button class="btn" onclick="copyOrder()" title="Skopiuj listę elementów do schowka — do wklejenia w mailu">📋 Zlecenie</button>` : ''}
-    ${isAdmin() ? `<button class="btn" onclick="openFilesDialog()" title="Pliki pomocnicze stoiska: offsety, informacje dla produkcji…">📎 Pliki${standFileCount(p) ? ' (' + standFileCount(p) + ')' : ''}</button>` : ''}
+    ${canRun() ? `<button class="btn" onclick="copyOrder()" title="Skopiuj listę elementów do schowka — do wklejenia w mailu">📋 Zlecenie</button>` : ''}
+    ${canRun() ? `<button class="btn" onclick="openFilesDialog()" title="Pliki pomocnicze stoiska: offsety, informacje dla produkcji…">📎 Pliki${standFileCount(p) ? ' (' + standFileCount(p) + ')' : ''}</button>` : ''}
     ${isAdmin() ? `<button class="btn" onclick="openExportDialog()">⇩ Eksport</button>` : ''}`;
   // folder stoiska na dysku: po lewej od Offset Wizard (tuż przed nazwą stoiska)
   $('hdr-ow').innerHTML = (isAdmin() && window.showDirectoryPicker ? `<button class="btn btn-sm hidden" id="sd-btn" onclick="sdClick()" style="margin-right:6px"></button>` : '') + owBtn('btn btn-sm');
@@ -4155,7 +4159,7 @@ async function fetchNamedFile(url, name) {
 }
 const fileSizeTxt = n => !n ? '' : n < 1048576 ? Math.max(1, Math.round(n / 1024)) + ' KB' : (n / 1048576).toFixed(1).replace('.', ',') + ' MB';
 function openFilesDialog() {
-  const p0 = S.project; if (!p0 || !isAdmin()) return;
+  const p0 = S.project; if (!p0 || !canRun()) return;
   const m = openModal({ title: '📎 Pliki stoiska', wide: true, body: '<div class="fl-drop" id="fl-body"></div>',
     footer: `<input type="file" id="fl-in" multiple class="hidden"><button class="btn" id="fl-ow">⌖ Nowy offset do tego stoiska</button><button class="btn" id="fl-add">+ Dodaj pliki</button><button class="btn btn-solid" data-c>Zamknij</button>` });
   m.el.querySelector('[data-c]').onclick = () => m.close();
@@ -4172,6 +4176,7 @@ function openFilesDialog() {
       + `<div class="fl-sec">Pliki pomocnicze</div>` + (rest.length ? rest.map(f => `<div class="fl-row"><div class="fl-n">${esc(f.name)}<small>${[fileSizeTxt(f.size), f.at ? fmtDateTime(f.at) : '', f.by ? userLabel(f.by) : ''].filter(Boolean).map(esc).join(' · ')}</small></div>${getBtn(f.url, f.name, 'Pobierz')}<button class="btn btn-sm btn-red" data-del="${f.id}">✕</button></div>`).join('')
         : '<div class="hint">Upuść tu pliki albo użyj przycisku „+ Dodaj pliki”: przygotowanie offsetów, informacje dla produkcji…</div>');
     box.querySelectorAll('[data-url]').forEach(b => b.onclick = () => fetchNamedFile(b.dataset.url, b.dataset.name));
+    if (!featOn('ow')) m.el.querySelectorAll('[data-oe], [data-of], #fl-ow').forEach(b => b.classList.add('hidden'));          // bez Offset Wizarda zostaje samo pobieranie
     box.querySelectorAll('[data-oe]').forEach(b => b.onclick = () => openOffsetWizard(b.dataset.oe));
     box.querySelectorAll('[data-of]').forEach(b => b.onclick = () => { const f = files().find(x => x.id === b.dataset.of); if (f) openOffsetWizard('', { f: f.id, dxf: f.dxf, n: f.dxfName || f.name }); });
     box.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
@@ -13275,7 +13280,7 @@ function openUsersPanel() {
       <tbody>${S.users.map(u => `<tr>
         <td><span class="avatar-sm" style="background:${u.color}">${esc(u.login.slice(0, 3))}</span></td>
         <td><b>${esc(u.login)}</b></td><td>${esc(u.name || '')}</td><td>${esc(u.company || '')}</td>
-        <td>${u.admin ? '👑 administrator' : u.viewer ? '👁 tylko podgląd' : 'użytkownik'}</td>
+        <td>${u.admin ? '👑 administrator' : u.viewer ? '👁 tylko podgląd' : `<select data-role="${u.id}" title="Manager prowadzi stoiska: zakłada i edytuje stoiska i targi, ustawia terminy, Zlecenie, pliki stoiska. Nie usuwa i nie zarządza kontami." style="padding:4px 6px"><option value="">użytkownik</option><option value="manager" ${u.manager ? 'selected' : ''}>manager</option></select>`}</td>
         <td>${u.viewer ? '<span style="color:var(--gray)">—</span>' : `<button class="btn btn-sm" data-feat="${u.id}" title="Włącz lub wyłącz funkcje tego konta">⚙ ${FEATS.filter(f => featOf(u, f[0])).map(f => f[0] === 'uf' ? 'UF' : 'OW').concat(hasKuna(u) ? [u.kuna && u.kuna.boss ? 'Kuna kier.' : 'Kuna'] : []).concat(hasArch(u) ? ['Arch. X' + (u.ax ? ': ' + esc(u.ax) : ' (brak skrótu)')] : []).join(' · ') || 'brak'} · ${esc(CREATURES.find(c => c[0] === creatureOf(u))[1].split(' ')[0])}</button>`}</td>
         <td data-pwc="${u.id}">${u.passHash ? '✓ ustawione <span style="color:var(--gray);font-size:.72rem;display:block">hasła nie znam — „Ustaw hasło”, aby je zapamiętać tu</span>' : noPassUser(u) ? 'bez hasła' : '<span class="tag-warn">brak — konto nieaktywne</span>'}</td>
         <td style="white-space:nowrap;text-align:right">
@@ -13291,6 +13296,9 @@ function openUsersPanel() {
       <div class="row2">
         <div class="fld"><label>Imię i nazwisko</label><input type="text" id="nu-name"></div>
         <div class="fld"><label>Firma / agencja</label><input type="text" id="nu-company"></div>
+      </div>
+      <div class="row2">
+        <div class="fld"><label>Rola</label><select id="nu-role"><option value="">użytkownik</option><option value="manager">manager (prowadzi stoiska)</option></select></div><div></div>
       </div>
       <div id="nu-axinfo" style="color:#dd6b20;font-size:.8rem;margin-bottom:8px"></div>
       <button class="btn btn-solid" id="nu-add">Dodaj konto</button>
@@ -13310,6 +13318,12 @@ function openUsersPanel() {
         $('nu-pass').scrollIntoView({ block: 'center' }); $('nu-pass').focus();
       });
     }).catch(() => {});
+    $('up-body').querySelectorAll('[data-role]').forEach(s => s.onchange = async () => {
+      const u = userById(s.dataset.role), manager = s.value === 'manager'; s.disabled = true;
+      try { await DB.set(C_USERS, u.id, { login: u.login, manager }, true); await reloadUsers(); toast(`${u.login}: rola ${manager ? 'manager' : 'użytkownik'} — zadziała po odświeżeniu strony u tej osoby`, 'success', 5000); }
+      catch (e) { toast('Błąd zapisu: ' + e.message, 'error'); }
+      render();
+    });
     $('up-body').querySelectorAll('[data-feat]').forEach(b => b.onclick = () => openFeaturesDialog(b.dataset.feat, render));
     $('up-body').querySelectorAll('[data-pass]').forEach(b => b.onclick = () => setUserPassword(b.dataset.pass, render));
     $('up-body').querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
@@ -13323,7 +13337,7 @@ function openUsersPanel() {
       if (userById(login.toLowerCase())) return toast('Taki login już istnieje', 'error');
       if (pass.length < 6) return toast('Hasło: minimum 6 znaków', 'error');
       const id = login.toLowerCase();
-      await DB.set(C_USERS, id, { login, name: $('nu-name').value.trim(), company: $('nu-company').value.trim(), admin: false,
+      await DB.set(C_USERS, id, { login, name: $('nu-name').value.trim(), company: $('nu-company').value.trim(), admin: false, manager: $('nu-role').value === 'manager',
         color: USER_COLORS[S.users.length % USER_COLORS.length], passHash: await passHashOf(id, pass), createdAt: nowIso(), createdBy: S.me.id, ...(nuAx ? { ax: nuAx, archx: true } : {}) });
       pwMemSet(id, pass); await reloadUsers(); render();
       toast(`Konto ${login} utworzone — przekaż login i hasło osobie z agencji`, 'success', 5000);
