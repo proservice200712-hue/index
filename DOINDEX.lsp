@@ -1,12 +1,12 @@
-;;; DOINDEX 1.0 - reczny rozrys podlogi z ZWCAD do INDEX (POL-SERVICE Expo)
+;;; DOINDEX 1.1 - reczny rozrys podlogi z ZWCAD do INDEX (POL-SERVICE Expo)
 ;;; Polecenie DOINDEX: zaznacz caly rozrys (podloga + legenda + opisy), Enter.
 ;;; Sam Enter = wszystko z przestrzeni modelu.
-;;; Powstaje plik <nazwa rysunku>.indexpod obok rysunku - przeciagnij go na stoisko w INDEX.
+;;; Program pyta, gdzie zapisac plik <nazwa rysunku>.indexpod - przeciagnij go potem na stoisko w INDEX.
 ;;; Program NICZEGO nie zmienia w rysunku.
 ;;; (Plik musi zostac w czystym ASCII - bez polskich znakow.)
 
 (vl-load-com)
-(setq dix:VER "1.0")
+(setq dix:VER "1.1")
 
 (defun dix:msg (s) (alert s))
 
@@ -233,10 +233,12 @@
   (list bad report onf))
 
 ;; ------------------------------------------------------------ glowne
-(defun dix:out-path (/ p)
-  (if (= (getvar "DWGTITLED") 1)
+;; zawsze pyta, gdzie zapisac; okno startuje w folderze rysunku z jego nazwa
+(defun dix:out-path (/ def)
+  (setq def (if (= (getvar "DWGTITLED") 1)
     (strcat (getvar "DWGPREFIX") (vl-filename-base (getvar "DWGNAME")) ".indexpod")
-    (getfiled "Zapisz plik dla INDEX" "podloga.indexpod" "indexpod" 1)))
+    "podloga.indexpod"))
+  (getfiled "Gdzie zapisac plik dla INDEX" def "indexpod" 1))
 
 (defun dix:run (ss / i en d typ r pts closed segs texts blocks floor fa a path f first s p q dz chk msg)
   (setq i 0 blocks 0 fa 0.0)
@@ -261,7 +263,7 @@
     (T
       (if (not (setq f (open path "w")))
         (progn
-          (setq path (getfiled "Nie moge zapisac obok rysunku - wskaz inne miejsce" "podloga.indexpod" "indexpod" 1))
+          (setq path (getfiled "Nie moge zapisac w tym miejscu - wskaz inne" "podloga.indexpod" "indexpod" 1))
           (if path (setq f (open path "w")))))
       (if (not f)
         (progn (dix:msg "DOINDEX: nie udalo sie zapisac pliku.") nil)

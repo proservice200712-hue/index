@@ -73,6 +73,9 @@
   #vpl-bar label { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
   #vpl-tabs { display: inline-flex; flex-wrap: wrap; gap: 4px; }
   #vpl-tabs .btn.on { background: var(--accent); color: #fff; }
+  #vpl-lock { display: inline-flex; align-items: center; gap: 6px; }
+  #vpl-lock b { display: inline-flex; align-items: center; gap: 6px; }
+  #vpl-lock i { width: 11px; height: 11px; border-radius: 50%; background: #2ee66b; box-shadow: 0 0 8px 3px rgba(46,230,107,.75); }
   #vpl-c { flex: 1; min-height: 0; position: relative; overflow: hidden; }
   #vpl-cv { display: block; position: absolute; left: 0; top: 0; }
   #vpl-msg { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); background: var(--dark); color: #fff; padding: 12px 18px; font-size: .9rem; max-width: 70%; text-align: center; }
@@ -526,7 +529,7 @@
         <button type="button" class="btn wide" id="b3-3mf" disabled>⬇ 3MF (zaznaczone części w jednym)</button>
       </section>
       <section class="pan" data-pan="plyta" data-t="Płyta drukarki">
-        <div class="hint">Upycha części z podglądu 3D na płytach drukarki (kształt, nie prostokąt). Podstawy, klosze, litery i plasterki idą na osobne płyty; w razie potrzeby przybywa kolejnych płyt.</div>
+        <div class="hint">Upycha części z podglądu 3D na płytach drukarki (kształt, nie prostokąt). Podstawy, klosze, litery i plasterki idą na osobne płyty; w razie potrzeby przybywa kolejnych płyt.<br>„Wszystkie płyty” pokazuje je obok siebie; klik w podpis płyty otwiera tylko ją. Klik w element (2D albo 3D) wyłącza go z obracania — świeci na zielono.</div>
         <h3>Płyta</h3>
         <div class="fld"><span>Szerokość [mm]</span><input type="text" inputmode="decimal" id="pl-w" value="350"></div>
         <div class="fld"><span>Głębokość [mm]</span><input type="text" inputmode="decimal" id="pl-d" value="320"></div>
@@ -577,7 +580,7 @@
       <div id="v3-msg" class="hidden"></div>
     </div>
     <div id="vpl" class="hidden">
-      <div id="vpl-bar"><span class="seg"><button class="btn on" id="vpl-m2">2D</button><button class="btn" id="vpl-m3">3D</button></span><span id="vpl-tabs"></span><label id="vpl-n-l"><input type="checkbox" id="vpl-n" checked> nazwy</label><span class="seg hidden" id="vpl-views"><button class="btn on" data-v="iso">Izometria</button><button class="btn" data-v="top">Góra</button><button class="btn" data-v="front">Przód</button><button class="btn" data-v="side">Bok</button></span><span class="sp"></span><span id="vpl-info"></span></div>
+      <div id="vpl-bar"><span class="seg"><button class="btn on" id="vpl-m2">2D</button><button class="btn" id="vpl-m3">3D</button></span><span id="vpl-tabs"></span><label id="vpl-n-l"><input type="checkbox" id="vpl-n" checked> nazwy</label><span class="seg hidden" id="vpl-views"><button class="btn on" data-v="iso">Izometria</button><button class="btn" data-v="top">Góra</button><button class="btn" data-v="front">Przód</button><button class="btn" data-v="side">Bok</button></span><span id="vpl-lock"></span><span class="sp"></span><span id="vpl-info"></span></div>
       <div id="vpl-c"><canvas id="vpl-cv"></canvas><div id="vpl-msg" class="hidden"></div></div>
     </div>
   </div>
@@ -637,7 +640,7 @@ const LAYERS = [ // nazwa, kolor ekranu, kolor ACI w DXF
   ['Pelne', '#c53030', 1], ['Pleksa', '#0000ff', 5], ['Klosz', '#ff0000', 1], ['Podstawa', '#00a000', 3], ['Kieszen', '#a000a0', 6],
   ['Otwory', '#ff8000', 30], ['FIX', '#1a202c', 7], ['Profil', '#00a0a0', 4], ['Podzial', '#dd6b20', 2]];
 const LCOL = Object.fromEntries(LAYERS.map(l => [l[0], l[1]]));
-const W = { latches: [], zatWarn: [], mags: [], magWarn: [], marks: [], cuts: [], plates: [], plReg: null, bedLs: null, overlaps: [], warnSeen: new Set(), warnTmr: 0, panel: '', base: null, name: '', lay: {}, show: { ...Object.fromEntries(LAYERS.map(l => [l[0], true])), LED: true, Leb: true, Stol: false, Plaster: true, Cyfra: true, Zat: true, Mag: true }, holes: [], rails: [], beds: [], cutWarn: [], sel: null, view: null, undo: [], warn: [], pin: true, railsFixed: false, cutManual: false, target: null };
+const W = { noRot: {}, latches: [], zatWarn: [], mags: [], magWarn: [], marks: [], cuts: [], plates: [], plReg: null, bedLs: null, overlaps: [], warnSeen: new Set(), warnTmr: 0, panel: '', base: null, name: '', lay: {}, show: { ...Object.fromEntries(LAYERS.map(l => [l[0], true])), LED: true, Leb: true, Stol: false, Plaster: true, Cyfra: true, Zat: true, Mag: true }, holes: [], rails: [], beds: [], cutWarn: [], sel: null, view: null, undo: [], warn: [], pin: true, railsFixed: false, cutManual: false, target: null };
 let uid = 1;
 
 // ===================== geometria (Clipper) =====================
@@ -1682,7 +1685,7 @@ async function loadFileCore(f) {
     if (!base.length) return toast('Kontury są puste albo otwarte');
     const bb = bboxOf(base), dx = -(bb.x0 + bb.x1) / 2, dy = -(bb.y0 + bb.y1) / 2;      // środek bazy w (0,0)
     W.base = base.map(p => p.map(q => ({ X: q.X + Math.round(dx * S), Y: q.Y + Math.round(dy * S) })));
-    W.name = f.name.replace(/\.(dxf|pdf)$/i, ''); W.holes = []; W.rails = []; W.cuts = []; W.marks = []; W.latches = []; W.mags = []; W.undo = []; W.sel = null; W.baseId = (W.baseId || 0) + 1; W.led = null; W.railsFixed = false; W.cutManual = false; W.kitHoles = null;
+    W.name = f.name.replace(/\.(dxf|pdf)$/i, ''); W.holes = []; W.rails = []; W.cuts = []; W.marks = []; W.latches = []; W.mags = []; W.undo = []; W.sel = null; W.noRot = Object.fromEntries(((kit && source.meta && source.meta.noRot) || []).map(k => [k, 1])); W.baseId = (W.baseId || 0) + 1; W.led = null; W.railsFixed = false; W.cutManual = false; W.kitHoles = null;
     const kitLines = kit ? readKit(source, basePaths, dx, dy) : null;
     $('fname').textContent = `${f.name} · ${letters(W.base).length} kształtów · ${fmt(bb.x1 - bb.x0, 1)} × ${fmt(bb.y1 - bb.y0, 1)} mm`;
     $('drop').classList.add('hidden'); $('b-dxf').disabled = false;
@@ -1786,7 +1789,7 @@ function buildKit() {
   const { typ, dysza, P, B, gdzie, odl, wielk, przesun, przesunFix, luz, luzF, profG, profL, fix, fixN, name, dOtw, dFix, dLeb, pin, podz, stX, stY, cutK: cutKmm, p3, plOn, plLP, plLK, plOffP, plH, plGr, plFloor, plOffK, plTK, plDownK } = W.pr;
   const n0 = (typ === 'S' || pbOn(W.pr)) && W.lay.Klosz && W.lay.Klosz[0] ? W.lay.Klosz[0].polys.length : 0;
   const cb = cutsFor('p');     // tablice w ustawieniach idą w kolejności linii Podzial; cięcia tylko klosza osobno (kOnly)
-  return { ents, cx, cy, meta: { v: 1, typ, dysza, P, B, gdzie, odl, wielk, przesun, przesunFix, luz, luzF, profG, profL, fix, fixN, name, dOtw, dFix, dLeb, pin, podz, stX, stY, cutK: cutKmm, n0, p3, plOn, plLP, plLK, plOffP, plH, plGr, plFloor, plOffK, plTK, plDownK, plL: cb.map(c => c.plL || null), sK: cb.map(c => [c.sK || 0, c.sKm ? 1 : 0]), kA: cb.map(c => c.kA || 0), ray: cb.map(c => c.ray ? 1 : 0), off: cb.map(c => c.off && c.off.length ? c.off : 0), one: cb.map(c => c.one ? 1 : 0), tn: cb.map(c => c.tn || 'b'), kOnly: W.cuts.filter(c => c.tn === 'k').map(c => ({ li: c.li, x: c.x, y: c.y, ang: c.ang, sK: c.sK || 0, sKm: c.sKm ? 1 : 0, kA: c.kA || 0, one: c.one ? 1 : 0, ray: c.ray ? 1 : 0 })), marks: W.marks, mags: W.mags.map(m => { const L = bedLetters()[m.li]; return L ? { li: m.li, ux: m.x - L.bb.x0, uy: m.y - L.bb.y0 } : null; }).filter(Boolean), zat: W.pr.zat, latches: W.latches.map(l => { const L = bedLetters()[l.li]; return L ? { li: l.li, ux: l.x - L.bb.x0, uy: l.y - L.bb.y0, ang: l.ang || 0 } : null; }).filter(Boolean) } };
+  return { ents, cx, cy, meta: { v: 1, noRot: Object.keys(W.noRot || {}), typ, dysza, P, B, gdzie, odl, wielk, przesun, przesunFix, luz, luzF, profG, profL, fix, fixN, name, dOtw, dFix, dLeb, pin, podz, stX, stY, cutK: cutKmm, n0, p3, plOn, plLP, plLK, plOffP, plH, plGr, plFloor, plOffK, plTK, plDownK, plL: cb.map(c => c.plL || null), sK: cb.map(c => [c.sK || 0, c.sKm ? 1 : 0]), kA: cb.map(c => c.kA || 0), ray: cb.map(c => c.ray ? 1 : 0), off: cb.map(c => c.off && c.off.length ? c.off : 0), one: cb.map(c => c.one ? 1 : 0), tn: cb.map(c => c.tn || 'b'), kOnly: W.cuts.filter(c => c.tn === 'k').map(c => ({ li: c.li, x: c.x, y: c.y, ang: c.ang, sK: c.sK || 0, sKm: c.sKm ? 1 : 0, kA: c.kA || 0, one: c.one ? 1 : 0, ray: c.ray ? 1 : 0 })), marks: W.marks, mags: W.mags.map(m => { const L = bedLetters()[m.li]; return L ? { li: m.li, ux: m.x - L.bb.x0, uy: m.y - L.bb.y0 } : null; }).filter(Boolean), zat: W.pr.zat, latches: W.latches.map(l => { const L = bedLetters()[l.li]; return L ? { li: l.li, ux: l.x - L.bb.x0, uy: l.y - L.bb.y0, ang: l.ang || 0 } : null; }).filter(Boolean) } };
 }
 // SZABLON (jak BudujSzablon w makrze): tylko obrys najszerszego klosza bez brzuszków +0,5 mm i ramka 50 mm, a na nich otwory, łby śrub i profile
 const SZ_OFF = 0.5, SZ_RAMKA = 50, SZ_NAZWA = 20;
