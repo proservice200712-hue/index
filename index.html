@@ -3263,7 +3263,7 @@ let projectsUnsub = null;
 function startProjectsSub() {
   if (projectsUnsub) return;
   projectsUnsub = DB.sub(C_PROJECTS, rows => {
-    S.projects = rows;
+    S.projects = rows; S.projectsOk = true;
     if (S.project) {
       const p = rows.find(r => r.id === S.project.id);
       if (p) {
@@ -3352,7 +3352,7 @@ let fairsUnsub = null;
 function startFairsSub() {
   if (fairsUnsub) return;
   fairsUnsub = DB.sub(C_FAIRS, rows => {
-    S.fairs = rows;
+    S.fairs = rows; S.fairsOk = true;
     autoArchiveFairs();
     renderSide();
     if (!$('screen-home').classList.contains('hidden')) renderHome();
@@ -3449,6 +3449,7 @@ function renderSide() {
   $('side-acts').innerHTML = `
     <button class="btn btn-sm" onclick="openFairForm()">+ New fairs</button>
     <button class="btn btn-sm" onclick="newStandFromSide()">+ New stand</button>
+    ${adm ? `<button class="btn btn-sm" onclick="openTrelloImport()" title="Targi, stoiska i wizki z tablicy Trello (tylko administrator)">Import z Trello</button>` : ''}
     ${run ? `<span style="flex:1"></span>
     ${t && t.kind === 'stand' ? `<button class="btn btn-sm" onclick="openCopyStand('${t.id}')" title="Kopiuj stoisko (np. na kolejną edycję targów)">Copy</button>` : ''}` : ''}
     ${adm ? `<button class="btn btn-sm" onclick="sideArchive()" ${t ? '' : 'disabled'}>${t && t.obj.archived ? 'Unarchive' : 'Archive'}</button>
@@ -3932,6 +3933,216 @@ setInterval(() => {
   if (++barTick % 30 === 0) refreshFairBars();
 }, 1000);
 let barTick = 0;
+
+// =====================================================================
+//  IMPORT Z TRELLO (tylko administrator): lista = targi, karta = stoisko, termin karty = termin pakowania, załączniki = wizki.
+//  Trello nie pozwala czytać załączników z obcej strony, więc robi to zakładka w Chrome kliknięta na tablicy (działa tam jako zalogowany użytkownik):
+//  otwiera INDEX, oddaje mu listę kart, a potem na żądanie pojedyncze obrazki (okno ↔ okno, postMessage).
+// =====================================================================
+const TRELLO_ORIGIN = 'https://trello.com';
+const TRI = { boot: location.hash === '#trello' && !!window.opener, src: null, board: null, wait: new Map(), tmr: null };
+// treść zakładki — wykonuje się na trello.com, nie może korzystać z niczego z INDEX
+function trelloGrab(INDEX) {
+  const T = location.pathname.match(/^\/b\/([A-Za-z0-9]+)/);
+  if (location.hostname !== 'trello.com' || !T) return alert('Otwórz tablicę w Trello (trello.com/b/…) i kliknij tę zakładkę jeszcze raz.');
+  const origin = new URL(INDEX).origin, w = window.open(INDEX + '#trello', '_blank');
+  if (!w) return alert('Chrome zablokował nowe okno — zezwól trello.com na wyskakujące okna i spróbuj ponownie.');
+  let board = null, ready = false;
+  const urls = {};
+  const send = () => { if (board && ready) w.postMessage({ idx: 'board', board }, origin); };
+  window.addEventListener('message', async e => {
+    if (e.origin !== origin || e.source !== w || !e.data) return;
+    if (e.data.idx === 'ready') { ready = true; send(); }
+    if (e.data.idx === 'file') {
+      const id = e.data.id;
+      try {
+        if (!urls[id]) throw new Error('nieznany załącznik');
+        const r = await fetch(urls[id], { credentials: 'include' });
+        if (!r.ok) throw new Error('Trello odpowiedziało ' + r.status);
+        w.postMessage({ idx: 'file', id, blob: await r.blob() }, origin);
+      } catch (x) { w.postMessage({ idx: 'file', id, err: String(x.message || x) }, origin); }
+    }
+  });
+  fetch('/1/boards/' + T[1] + '?fields=name&lists=open&list_fields=name,pos&cards=open&card_fields=name,desc,due,idList,pos,idAttachmentCover,shortUrl&card_attachments=true&card_attachment_fields=name,mimeType,bytes,isUpload,url', { credentials: 'include' })
+    .then(r => { if (!r.ok) throw new Error('kod ' + r.status); return r.json(); })
+    .then(b => { b.cards.forEach(c => (c.attachments || []).forEach(a => { if (a.isUpload) urls[a.id] = a.url; })); board = b; send(); })
+    .catch(x => alert('Nie udało się odczytać tablicy z Trello: ' + x.message));
+}
+const trelloBookmark = () => 'javascript:' + encodeURIComponent('void(' + trelloGrab.toString() + ')(' + JSON.stringify(location.origin + location.pathname + (MODE_QS ? '?' + MODE_QS : '')) + ')');
+const trNorm = x => String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9ł]+/g, '');
+const trLocal = iso => { const d = iso ? new Date(iso) : null; return d && !isNaN(d) ? `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}` : ''; };
+// nazwa listy „ICE [Barcelona] 18.01-20.01” → targi, miasto, daty (rok z nazwy tablicy „Stoiska 2027”)
+function trelloParseList(name, boardName, yearHint) {
+  const raw = String(name || '').trim(), by = (String(boardName || '').match(/\b20\d\d\b/) || [])[0] || yearHint || String(new Date().getFullYear());
+  const br = raw.match(/[\[(]([^\])]*)[\])]/), noBr = br ? raw.replace(br[0], ' ') : raw;
+  const two = noBr.match(/(\d{1,2})(?:\.(\d{1,2}))?(?:\.(\d{2,4}))?\.?\s*[-–—]\s*(\d{1,2})\.(\d{1,2})(?:\.(\d{2,4}))?/), one = two ? null : noBr.match(/(\d{1,2})\.(\d{1,2})(?:\.(\d{2,4}))?/), m = two || one;
+  const fair = (br ? raw.slice(0, br.index) : m ? raw.slice(0, m.index) : raw).replace(/[\s\-–—,|]+$/, '').trim() || raw;
+  let eventStart = '', eventEnd = '';
+  if (m) {
+    const d1 = +m[1], mo2 = two ? +m[5] : +m[2], mo1 = two ? +(m[2] || m[5]) : +m[2], d2 = two ? +m[4] : +m[1];
+    const full = y => y ? (String(y).length === 2 ? 2000 + +y : +y) : 0;
+    const y2 = full(two ? m[6] || m[3] : m[3]) || +by, y1 = (two && full(m[3])) || (mo1 > mo2 ? y2 - 1 : y2);
+    const ok = (d, mo) => d >= 1 && d <= 31 && mo >= 1 && mo <= 12;
+    if (ok(d1, mo1) && ok(d2, mo2)) { eventStart = `${y1}-${pad(mo1)}-${pad(d1)}T09:00`; eventEnd = `${y2}-${pad(mo2)}-${pad(d2)}T17:00`; }
+  }
+  return { name: fair, city: br ? br[1].trim() : '', eventStart, eventEnd };
+}
+// karta „Evoplay ICE [Barcelona] 18-20.01” → stoisko „Evoplay”
+function trelloStandName(card, fairName) {
+  let n = String(card || '').replace(/\s*[\[(][^\])]*[\])].*$/, '').replace(/\s*\d{1,2}(\.\d{1,2})?\s*[-–—]\s*\d{1,2}\.\d{1,2}.*$/, '').trim();
+  if (fairName && n.length > fairName.length && n.toLowerCase().endsWith(' ' + fairName.toLowerCase())) n = n.slice(0, -fairName.length).trim();
+  return n || String(card || '').trim();
+}
+const trelloNotes = desc => String(desc || '').replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/\n{3,}/g, '\n\n').trim();
+// co z tablicy już jest w INDEX, a co dojdzie
+async function trelloPlan(board) {
+  const lists = (board.lists || []).slice().sort((a, b) => a.pos - b.pos), out = [];
+  for (const l of lists) {
+    const cards = (board.cards || []).filter(c => c.idList === l.id).sort((a, b) => a.pos - b.pos);
+    if (!cards.length) continue;
+    const due = cards.map(c => c.due).filter(Boolean).sort()[0], info = trelloParseList(l.name, board.name, due && String(new Date(due).getFullYear()));
+    const fair = S.fairs.find(f => f.trelloList === l.id) || S.fairs.find(f => trNorm(String(f.name || '').replace(/\b20\d\d\b/g, '')) === trNorm(info.name)
+      && (!info.city || !f.city || trNorm(f.city) === trNorm(info.city)) && (!f.eventStart || !info.eventStart || f.eventStart.slice(0, 4) === info.eventStart.slice(0, 4))) || null;
+    const stands = [];
+    for (const c of cards) {
+      const name = trelloStandName(c.name, info.name);
+      const stand = S.projects.find(p => p.trelloCard === c.id) || (fair && S.projects.find(p => canSee(p) && p.fairId === fair.id && trNorm(p.name) === trNorm(name))) || null;
+      let atts = (c.attachments || []).filter(a => a.isUpload && /^image\//.test(a.mimeType || '')).sort((a, b) => (b.id === c.idAttachmentCover) - (a.id === c.idAttachmentCover));
+      if (stand && stand.trelloCard) { const have = new Set((await DB.list(pPhotos(stand.id))).map(x => x.trelloAtt).filter(Boolean)); atts = atts.filter(a => !have.has(a.id)); }
+      const pack = trLocal(c.due), newPack = !!(stand && pack && stand.deadlinePack !== pack && stand.trelloDue !== pack);
+      stands.push({ card: c, name, stand, atts, pack, newPack, notes: trelloNotes(c.desc), on: !stand || (!!stand.trelloCard && (atts.length > 0 || newPack)) });
+    }
+    out.push({ list: l, info, fair, stands });
+  }
+  return out;
+}
+const trelloFile = id => new Promise((ok, fail) => {
+  const t = setTimeout(() => { TRI.wait.delete(id); fail(new Error('Trello nie odpowiada — czy karta z tablicą jest nadal otwarta?')); }, 90000);
+  TRI.wait.set(id, { ok: b => { clearTimeout(t); ok(b); }, fail: e => { clearTimeout(t); fail(e); } });
+  TRI.src.postMessage({ idx: 'file', id }, TRELLO_ORIGIN);
+});
+// właściwy import zaznaczonych pozycji; zwraca podsumowanie
+async function trelloImport(plan, progress = () => {}) {
+  if (!isAdmin()) throw new Error('import z Trello jest tylko dla administratora');
+  const res = { fairs: 0, stands: 0, updated: 0, photos: 0, errors: [] }, all = plan.reduce((n, g) => n + g.stands.filter(x => x.on).length, 0);
+  let i = 0;
+  for (const g of plan) {
+    const sel = g.stands.filter(x => x.on); if (!sel.length) continue;
+    let f = g.fair;
+    if (!f) {
+      const d = { name: g.info.name, city: g.info.city, eventStart: g.info.eventStart, eventEnd: g.info.eventEnd, deadlineGfx: autoDeadline(g.info.eventStart),
+        deadlinePack: sel.map(x => x.pack).filter(Boolean).sort()[0] || autoPack(g.info.eventStart), archived: false, createdAt: nowIso(), createdBy: S.me.id, updatedAt: nowIso(), trelloList: g.list.id };
+      if (d.deadlinePack && d.deadlineGfx > d.deadlinePack) d.deadlineGfx = d.deadlinePack;
+      const id = await DB.add(C_FAIRS, d); f = { ...d, id }; g.fair = f; res.fairs++;
+    }
+    for (const x of sel) {
+      progress(`${++i} / ${all}: ${x.name}`);
+      try {
+        const trello = { trelloCard: x.card.id, trelloUrl: x.card.shortUrl || '', trelloDue: x.pack };
+        let pid = x.stand && x.stand.id;
+        if (!pid) {
+          const d = { name: x.name, fairId: f.id, fair: f.name, city: f.city || '', eventStart: f.eventStart || '', eventEnd: f.eventEnd || '',
+            deadlineGfx: f.deadlineGfx || autoDeadline(f.eventStart), deadlinePack: x.pack || f.deadlinePack || autoPack(f.eventStart), notes: x.notes, users: [], team: [], numbering: 'abc',
+            createdAt: nowIso(), createdBy: S.me.id, updatedAt: nowIso(), photosCount: 0, elementsCount: 0, cover: '', ...trello };
+          if (d.deadlinePack && d.deadlineGfx > d.deadlinePack) d.deadlineGfx = d.deadlinePack;
+          pid = await DB.add(C_PROJECTS, d); res.stands++;
+          x.stand = { ...d, id: pid };
+          addLog(pid, `Utworzono stoisko „${x.name}” — import z Trello (targi: ${f.name})`);
+        } else {
+          const d = { ...trello, updatedAt: nowIso() };
+          if (x.newPack) { d.deadlinePack = x.pack; if (gfxOf(x.stand) > x.pack) d.deadlineGfx = x.pack; }
+          if (!x.stand.notes && x.notes) d.notes = x.notes;
+          await DB.update(C_PROJECTS, pid, d); res.updated++;
+          addLog(pid, 'Import z Trello' + (x.newPack ? ': termin pakowania → ' + fmtDateTime(x.pack) : ''));
+        }
+        if (x.atts.length) {
+          const had = await DB.list(pPhotos(pid)); let order = had.reduce((m, q) => Math.max(m, q.order || 0), 0);
+          for (const a of x.atts) {
+            try {
+              const blob = await trelloFile(a.id);
+              if (!/^image\//.test(blob.type)) throw new Error('to nie jest obrazek');
+              const up = await storeImage(new File([blob], `${x.name}_trello.${blob.type === 'image/png' ? 'png' : 'jpg'}`, { type: blob.type }), 3200);
+              const rec = { url: up.url, w: up.w, h: up.h, name: `${x.name} — Trello`, order: ++order, createdAt: nowIso(), createdBy: S.me.id, trelloAtt: a.id };
+              const id = await DB.add(pPhotos(pid), rec); had.push({ ...rec, id }); res.photos++;
+              addLog(pid, `Dodano wizkę #${order} (z Trello)`);
+            } catch (e) { res.errors.push(`${x.name}: wizka — ${e.message}`); }
+          }
+          const first = had.slice().sort((a, b) => (a.order || 0) - (b.order || 0))[0];
+          await DB.update(C_PROJECTS, pid, { photosCount: had.length, cover: first ? first.url : '' });
+        }
+      } catch (e) { res.errors.push(`${x.name}: ${e.message}`); }
+    }
+    sideState.fairs.add(f.id);
+  }
+  saveSideState(); renderSide();
+  return res;
+}
+function openTrelloImport() {
+  if (!isAdmin()) return;
+  if (TRI.board) return trelloPreview();
+  const m = openModal({ title: 'Import z Trello', body: `
+    <div style="line-height:1.6">
+      <p>Targi (listy), stoiska (karty), wizki (załączniki) i terminy pakowania (termin na karcie) przenosi zakładka w Chrome.</p>
+      <ol style="padding-left:20px;margin:8px 0">
+        <li>Tylko raz: przeciągnij ten przycisk na pasek zakładek Chrome (Ctrl+Shift+B pokazuje pasek):<br>
+          <a class="btn btn-solid" id="tri-bm" href="#" style="display:inline-block;margin:6px 0;cursor:grab">Trello → INDEX</a>
+          <button type="button" class="btn btn-sm" id="tri-copy" title="Gdy przeciąganie nie działa: dodaj nową zakładkę i wklej ten kod jako adres">Kopiuj kod zakładki</button></li>
+        <li>Otwórz w Trello tablicę, np. „Stoiska 2027”.</li>
+        <li>Kliknij zakładkę „Trello → INDEX”. Otworzy się INDEX z listą do zatwierdzenia. Karty Trello nie zamykaj do końca importu.</li>
+      </ol>
+    </div>`, footer: `<button class="btn" data-c>Zamknij</button><a class="btn btn-solid" href="https://trello.com" target="_blank" rel="noopener">Otwórz Trello</a>` });
+  m.el.querySelector('[data-c]').onclick = () => m.close();
+  const a = m.el.querySelector('#tri-bm'); a.setAttribute('href', trelloBookmark());
+  a.onclick = e => { e.preventDefault(); toast('Przeciągnij ten przycisk na pasek zakładek — klika się go dopiero na tablicy w Trello', '', 5000); };
+  m.el.querySelector('#tri-copy').onclick = async () => { try { await navigator.clipboard.writeText(trelloBookmark()); toast('Kod zakładki skopiowany', 'success', 3000); } catch (e) { toast('Nie udało się skopiować', 'error'); } };
+}
+async function trelloPreview() {
+  if (!isAdmin() || !TRI.board) return;
+  const plan = await trelloPlan(TRI.board);
+  const dm = d => d ? fmtDateTime(d) : '—', day = d => d ? fmtDate(new Date(d)) : '?';
+  const body = plan.map((g, gi) => {
+    const f = g.fair, head = `${esc(f ? f.name : g.info.name)}${(f ? f.city : g.info.city) ? ' · ' + esc(f ? f.city : g.info.city) : ''} · ${day(f ? f.eventStart : g.info.eventStart)} – ${day(f ? f.eventEnd : g.info.eventEnd)}`;
+    return `<div style="margin:10px 0 4px;font-weight:700">${head} <span style="font-weight:600;color:${f ? 'var(--gray)' : '#2f855a'}">${f ? '(targi już są w INDEX)' : '(nowe targi)'}</span></div>` + g.stands.map((x, si) => {
+      const kb = x.atts.reduce((a, q) => a + (q.bytes || 0), 0), p = x.stand;
+      const what = !p ? '<b style="color:#2f855a">nowe</b>' : `już jest w INDEX (wizek: ${p.photosCount || 0}) — zaznacz, aby uzupełnić`;
+      const pk = !x.pack ? 'bez terminu na karcie' : p && x.newPack ? `pakowanie: ${dm(packOf(p))} → <b>${dm(x.pack)}</b>` : `pakowanie: ${dm(x.pack)}`;
+      return `<label style="display:flex;gap:8px;align-items:flex-start;padding:4px 0;border-bottom:1px solid #edf2f7;cursor:pointer"><input type="checkbox" data-tri="${gi}.${si}" ${x.on ? 'checked' : ''} style="margin-top:3px">
+        <span style="flex:1;min-width:0"><b>${esc(x.name)}</b> — ${what}<small style="display:block;color:var(--gray)">${pk} · nowych wizek: ${x.atts.length}${kb ? ` (${numPL(kb / 1048576)} MB)` : ''}${x.notes ? ' · uwagi: ' + esc(x.notes.slice(0, 80)) : ''}</small></span></label>`;
+    }).join('');
+  }).join('');
+  const m = openModal({ title: `Import z Trello — ${esc(TRI.board.name || '')}`, wide: true, body: `<div class="hint" id="tri-sum"></div>${body || '<div class="hint">Na tablicy nie ma kart.</div>'}`,
+    footer: `<button class="btn" data-c>Anuluj</button><button class="btn btn-solid" id="tri-go">Importuj zaznaczone</button>` });
+  m.el.querySelector('[data-c]').onclick = () => m.close();
+  const boxes = [...m.el.querySelectorAll('[data-tri]')], of = b => { const [g, s] = b.dataset.tri.split('.').map(Number); return plan[g].stands[s]; };
+  const sum = () => { const sel = boxes.filter(b => b.checked).map(of), n = sel.reduce((a, x) => a + x.atts.length, 0); m.el.querySelector('#tri-sum').innerHTML = `Zaznaczone stoiska: <b>${sel.length}</b> z ${boxes.length} · wizek do pobrania: <b>${n}</b> (${numPL(sel.reduce((a, x) => a + x.atts.reduce((c, q) => c + (q.bytes || 0), 0), 0) / 1048576)} MB)`; m.el.querySelector('#tri-go').disabled = !sel.length; };
+  boxes.forEach(b => b.onchange = () => { of(b).on = b.checked; sum(); }); sum();
+  m.el.querySelector('#tri-go').onclick = async () => {
+    const go = m.el.querySelector('#tri-go'); go.disabled = true; boxes.forEach(b => b.disabled = true); uploading++;
+    try {
+      const r = await trelloImport(plan, t => { go.textContent = t; });
+      m.close(); TRI.board = null;
+      toast(`Z Trello: nowe targi ${r.fairs}, nowe stoiska ${r.stands}, uzupełnione ${r.updated}, wizki ${r.photos}${r.errors.length ? ' · błędy: ' + r.errors.length : ''}`, r.errors.length ? 'error' : 'success', 9000);
+      if (r.errors.length) { const e = openModal({ title: 'Import z Trello — czego nie udało się przenieść', body: r.errors.map(x => `<div>${esc(x)}</div>`).join(''), footer: '<button class="btn btn-solid" data-c>Zamknij</button>' }); e.el.querySelector('[data-c]').onclick = () => e.close(); }
+    } catch (e) { toast('Import się nie udał: ' + e.message, 'error', 8000); go.disabled = false; go.textContent = 'Importuj zaznaczone'; boxes.forEach(b => b.disabled = false); }
+    finally { uploading--; }
+  };
+}
+window.addEventListener('message', e => {
+  if (e.origin !== TRELLO_ORIGIN || !e.data || !TRI.boot || e.source !== window.opener) return;
+  if (e.data.idx === 'board' && !TRI.src && e.data.board) {
+    TRI.src = e.source; TRI.board = e.data.board; clearInterval(TRI.tmr);
+    const t = setInterval(() => {          // czekamy na zalogowanie i wczytanie targów oraz stoisk
+      if (!S.me || !S.fairsOk || !S.projectsOk) return;
+      clearInterval(t);
+      if (!isAdmin()) return toast('Import z Trello jest tylko dla administratora', 'error', 8000);
+      trelloPreview().catch(x => toast('Import z Trello: ' + x.message, 'error', 8000));
+    }, 500);
+  } else if (e.data.idx === 'file') {
+    const w = TRI.wait.get(e.data.id); if (!w) return; TRI.wait.delete(e.data.id);
+    if (e.data.blob instanceof Blob) w.ok(e.data.blob); else w.fail(new Error(e.data.err || 'brak pliku'));
+  }
+});
+if (TRI.boot) TRI.tmr = setInterval(() => { try { window.opener.postMessage({ idx: 'ready' }, TRELLO_ORIGIN); } catch (e) { /* karta Trello zamknięta */ } }, 700);
 
 // =====================================================================
 //  PROJEKT — formularz (admin)
