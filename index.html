@@ -2969,7 +2969,13 @@ function doorSvg(el, x0, y0, nw, nh, withPost = false) {
 // tekstura drzwi: wycinek grafiki ściany (jej miniatury) w miejscu drzwi, razem ze spadami grafiki na drzwi.
 // Obraz ściany leży w okienku jak na kafelku (object-fit: contain); drzwi stoją na dole ściany.
 // Z grafiką drzwi wgraną ręcznie (albo z Corela) nic się nie dzieje — nadpisywana jest tylko tekstura zrobiona tutaj.
-const doorCropKey = (m, d) => [m.thumb, m.w, m.h, JSON.stringify(doorOfEl(m, d) || null), m.bleedOverride, JSON.stringify(m.bleedBox || null), m.seg, m.wyslona, d.w, d.h, JSON.stringify(d.bleedBox || null)].join('|');
+// JSON z polami zawsze w kolejności alfabetycznej: baza u różnych osób oddaje pola w różnej kolejności, a klucz musi wyjść wszędzie ten sam
+// (inaczej dwie otwarte przeglądarki uznają grafikę drzwi za nieaktualną i na zmianę wycinają ją od nowa)
+const stableJSON = v => JSON.stringify(v, (k, x) => x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().map(n => [n, x[n]])) : x);
+const doorCropKey = (m, d) => [m.thumb, m.w, m.h, stableJSON(doorOfEl(m, d) || null), m.bleedOverride, stableJSON(m.bleedBox || null), m.seg, m.wyslona, d.w, d.h, stableJSON(d.bleedBox || null)].join('|');
+// klucz zapisany w bazie (także starszą wersją strony) sprowadzony do tej samej postaci
+const doorKeyNorm = k => String(k || '').split('|').map(x => { if (x[0] === '{') { try { return stableJSON(JSON.parse(x)); } catch (e) {} } return x; }).join('|');
+const doorTexMade = new Map();       // id drzwi → klucz grafiki wycięty w tej karcie: drugi raz tej samej nie robimy, choćby ktoś nadpisał klucz (bezpiecznik przeciw pętli)
 async function makeDoorTexture(main, door) {
   const img = await loadImg(main.thumb);
   const g = grossOf(main), W = Number(main.w), H = Number(main.h), p = doorPos(doorView(main, doorOfEl(main, door))), bb = door.bleedBox || { l: 0, r: 0, t: 0, b: 0 };
@@ -2989,10 +2995,11 @@ async function doorThumbFor(door) {
   const main = door && S.elements.find(e => e.id === door.doorFor);
   if (!main || !door || !main.thumb || !hasDoor(main) || !hasDims(main) || !Number(door.w) || !Number(door.h)) return;
   if (door.thumb && door.thumb !== door.thumbAuto) return; // własna grafika drzwi
-  const key = doorCropKey(main, door); if (door.thumb && door.thumbKey === key) return;
+  const key = doorCropKey(main, door); if (door.thumb && (doorKeyNorm(door.thumbKey) === key || doorTexMade.get(door.id) === key)) return;
   const blob = await makeDoorTexture(main, door);
   const url = DEMO ? await blobToDataUrl(blob) : await uploadToCloudinary(blob, 'drzwi.jpg');
   await DB.update(pElements(S.project.id), door.id, { thumb: url, thumbAuto: url, thumbKey: key, updatedAt: nowIso(), updatedBy: S.me.id });
+  doorTexMade.set(door.id, key);
   addLog(S.project.id, `Grafika drzwi ${markOf(door)} — wycinek z grafiki ściany ${markOf(main)}`, door.id);
 }
 let doorThumbRun = false;
