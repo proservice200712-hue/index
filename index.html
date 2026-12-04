@@ -1310,6 +1310,15 @@
               <label class="pchip wide" title="Usłojenie dekoru płyt: bez znaczenia = płyty i kawałki można obracać o 90°. Poziome (horyzontalne) = słoje wzdłuż długości stoiska, pionowe = wzdłuż głębokości — wtedy płyt ani kawałków nie obracam"><i class="ti ti-wave-sine"></i><span>usłojenie</span><select id="uf-fp-grain"><option value="">bez znaczenia</option><option value="h">poziome (horyzontalne)</option><option value="v">pionowe</option></select></label>
             </div>
             <div class="hint" id="uf-fp-info" style="margin-top:4px"></div>
+            <div id="uf-un-box" style="margin-top:8px;border-top:1px dashed var(--line);padding-top:8px">
+              <div class="pchips">
+                <label class="pchip wide" title="Druga warstwa pod podłogą z takich samych formatek, obróconych o 90° (styki obu warstw się mijają). Liczona w Produkcji, nie jest obrzegowana"><i class="ti ti-stack-2"></i><span>płyta podkładowa</span><input type="checkbox" id="uf-un-use" checked></label>
+                <label class="pchip wide" id="uf-un-show-l" title="Pokaż płytę podkładową na planie i w 3D: numery 1, 2, 3…, podział linią przerywaną. Wyłączenie podglądu nie zmienia wykazu"><i class="ti ti-eye"></i><span>pokaż podkład</span><input type="checkbox" id="uf-un-show" checked></label>
+                <label class="pchip wide" id="uf-un-t-l" title="Im większa przezroczystość, tym słabiej widać płytę podkładową"><i class="ti ti-droplet-half-2"></i><span>przezroczystość <b id="uf-un-tv"></b></span><input type="range" id="uf-un-t" min="0" max="95" step="5"></label>
+                <label class="pchip wide" id="uf-un-th-l" title="Grubość płyty podkładowej; puste pole = 18 mm"><i class="ti ti-ruler-measure"></i><span>grubość podkładu</span><input type="text" inputmode="decimal" id="uf-un-th" style="max-width:64px"><b id="uf-un-thu" style="font-weight:600;color:var(--gray)"></b></label>
+              </div>
+              <div class="hint" id="uf-un-info" style="margin-top:4px"></div>
+            </div>
           </details>
           <details class="pcat" data-k="floor"><summary class="pct"><i class="ti ti-photo"></i>Podkład — zrzut z góry<i class="ti ti-chevron-down pcv"></i></summary>
             <div class="pbtn2"><button type="button" id="uf-fl-paste" title="Wklej zrzut ekranu ze schowka (albo Ctrl+V na planie): obraz leży na podłodze stoiska, możesz po nim rysować ścianki">📋 Wklej</button><button type="button" id="uf-fl-file" title="Wczytaj obrazek z pliku">📁 Plik…</button></div>
@@ -9362,8 +9371,8 @@ function ufFpCell(rects, cx, cy, bw, bh) {
   });
 }
 // własny kształt: JEDNA siatka płyt na całej podłodze, od narożnika przy alejce — większość to całe płyty, wąskie pasy lądują przy krawędziach, nie w środku
-function ufFloorPlanPoly(dir) {
-  const grain = ufFpGrain(); if (grain) dir = grain === 'h' ? 'x' : 'y';
+function ufFloorPlanPoly(dir, gr) {          // gr: usłojenie narzucone z zewnątrz (płyta podkładowa: '')
+  const grain = gr !== undefined ? gr : ufFpGrain(); if (grain) dir = grain === 'h' ? 'x' : 'y';
   const norot = !!grain || ufFpAlign(), fl = ufFpFlip(), rects = ufFloorRects(), area = ufFloorArea();
   const x0 = Math.min(...rects.map(r => r.x)), x1 = Math.max(...rects.map(r => r.x + r.w)), y0 = Math.min(...rects.map(r => r.y)), y1 = Math.max(...rects.map(r => r.y + r.h));
   const [BL, BS] = ufFpb(); let best = null;
@@ -9395,11 +9404,11 @@ function ufFpPath(g, X, Y, s, p) {
   if (p.poly) { p.poly.forEach(([x, y], i) => i ? g.lineTo(X(p.x + x), Y(p.y + y)) : g.moveTo(X(p.x + x), Y(p.y + y))); g.closePath(); }
   else g.rect(X(p.x) + .5, Y(p.y) + .5, p.w * s - 1, p.h * s - 1);
 }
-function ufFloorPlanRect(L, D, dir) {
-  const grain = ufFpGrain(); if (grain) dir = grain === 'h' ? 'x' : 'y';          // usłojenie wymusza kierunek płyt i zabrania obracania kawałków
+function ufFloorPlanRect(L, D, dir, gr) {          // gr: usłojenie narzucone z zewnątrz (płyta podkładowa: ''), wtedy bez pamięci podręcznej podłogi
+  const grain = gr !== undefined ? gr : ufFpGrain(); if (grain) dir = grain === 'h' ? 'x' : 'y';          // usłojenie wymusza kierunek płyt i zabrania obracania kawałków
   const norot = !!grain || ufFpAlign();          // „jedna linia”: kawałków też nie obracam (pasy B, C idą tak samo jak płyty A)
   const { x: flipX, y: flipY } = ufFpFlip();          // niestandardowe odcinki zawsze na tyle stoiska (od sąsiada): płyty całe układam od strony alejki (albo od wybranego narożnika)
-  const [BL, BS] = ufFpb(), key = BL + 'x' + BS + '|' + L + '|' + D + '|' + (dir || '') + '|' + grain + '|' + (norot ? 'n' : '') + '|' + (flipX ? 'x' : '') + (flipY ? 'y' : ''); if (ufFpMemo && ufFpMemo.key === key) return ufFpMemo.v;
+  const [BL, BS] = ufFpb(), key = BL + 'x' + BS + '|' + L + '|' + D + '|' + (dir || '') + '|' + grain + '|' + (norot ? 'n' : '') + '|' + (flipX ? 'x' : '') + (flipY ? 'y' : ''); if (gr === undefined && ufFpMemo && ufFpMemo.key === key) return ufFpMemo.v;
   let best = null;
   [[BL, BS], [BS, BL]].forEach(([bw, bh]) => {
     if ((dir === 'x' && bw !== BL) || (dir === 'y' && bw !== BS)) return;
@@ -9417,7 +9426,8 @@ function ufFloorPlanRect(L, D, dir) {
   best.boards.forEach((b, bi) => b.pieces.forEach(p => { rects0(best.pieces, p.i, bi); }));
   function rects0(arr, i, bi) { arr[i].b = bi; }
   if (flipX || flipY) [...best.full, ...best.pieces].forEach(t => { if (flipX) t.x = L - t.x - t.w; if (flipY) t.y = D - t.y - t.h; });
-  ufFpMemo = { key, v: best }; return best;
+  if (gr === undefined) ufFpMemo = { key, v: best };
+  return best;
 }
 const ufFpOn = () => !!(UF.d && (!UF.d.fp || UF.d.fp.on !== false));
 const ufFpDir = () => (UF.d && UF.d.fp && UF.d.fp.dir) || '';
@@ -9629,6 +9639,81 @@ function ufFpLegend(fp) {          // legenda liter formatek: kolorowy znaczek, 
   kk.kinds.forEach((k, i) => { const r = cnt.get(k), hu = kk.hue[i % kk.hue.length]; h += chip(`hsla(${hu},85%,58%,.5)`, `hsla(${hu},70%,38%,.9)`, kk.letter(r.p), `${ufFpDimTxt(r.w, r.h, grain)}${r.p.poly ? ' (' + ufFpNotch(r.p, grain) + ')' : ''} × ${r.n}`); });
   return h ? `<div style="margin-top:5px;line-height:1.5">${h}</div>` : '';
 }
+// ---------- płyta podkładowa: druga warstwa pod podłogą — takie same formatki obrócone o 90° (styki warstw się mijają), numery 1, 2, 3…, bez okleiny ----------
+const UF_UNDER_TH = 18;          // grubość [mm]
+const ufUn = () => (UF.d && UF.d.fp && UF.d.fp.under) || {};
+const ufUnUse = () => !!UF.d && !S.tour && ufUn().use !== false;
+const ufUnShow = () => ufUnUse() && (ufUn().show === undefined ? ufFpOn() : !!ufUn().show);
+const ufUnT = () => { const t = ufUn().t; return t == null ? 50 : clamp(Number(t) || 0, 0, 95); };          // przezroczystość podglądu [%]
+const ufUnTh = () => Number(ufUn().th) || UF_UNDER_TH;
+const ufUnSet = o => { UF.d.fp = { ...(UF.d.fp || {}), under: { ...ufUn(), ...o } }; };
+const ufUnMemo = new WeakMap();
+function ufUnderPlan() {
+  const st = UF.d.stand, fp = ufFloorPlan(st.L, st.D, ufFpDir()), fl = ufFpFlip(), [BL, BS] = ufFpb();
+  const floorX = fp.cad ? fp.full.filter(q => q.w >= q.h).length * 2 >= fp.full.length : fp.bw === BL, dir = floorX ? 'y' : 'x';          // zawsze w poprzek płyt podłogi
+  const key = [dir, ufFpAlign(), fl.x, fl.y, st.L, st.D, (UF.d.fpoly || []).join(','), BL, BS].join('|'), had = ufUnMemo.get(fp);
+  if (had && had.key === key) return had.v;
+  const v0 = ufPoly() ? ufFloorPlanPoly(dir, '') : ufFloorPlanRect(st.L, st.D, dir, ''), area = ufFloorRects().reduce((a, r) => a + r.w * r.h, 0);
+  const v = { ...v0, area, waste: v0.total * BL * BS - area };
+  ufUnMemo.set(fp, { key, v }); return v;
+}
+// numery formatek podkładu: 1 = całe, kolejne numery = kolejne wymiary kawałków
+function ufUnKinds(un) { const kk = ufFpKinds(un, ''), off = un.full.length ? 2 : 1; return { ...kk, num: q => String(kk.kinds.indexOf(kk.dk(q)) + off) }; }
+// podkład na planie i na rysunku: podział linią przerywaną, numery w kółkach; o: { alpha, colors (kolor wg wymiaru), fs, lw, dash }
+function ufUnPaint(g, X, Y, s, st, F, o = {}) {
+  const un = ufUnderPlan(), kk = ufUnKinds(un), a = o.alpha != null ? o.alpha : 1 - ufUnT() / 100, fs = o.fs || Math.max(10, Math.min(15, s * 300));
+  const all = un.full.map(q => ({ q, n: '1', hu: null })).concat(un.pieces.map(q => ({ q, n: kk.num(q), hu: kk.hue[kk.kinds.indexOf(kk.dk(q)) % kk.hue.length] })));
+  g.save(); g.globalAlpha = a;
+  all.forEach(({ q, hu }) => { ufFpPath(g, X, Y, s, q); g.fillStyle = !o.colors ? 'rgba(49,151,149,.14)' : hu == null ? 'rgba(129,230,217,.28)' : `hsla(${hu},80%,60%,.32)`; g.fill(); });
+  g.strokeStyle = '#234e52'; g.lineWidth = o.lw || 1.8; g.setLineDash(o.dash || [9, 6]);
+  all.forEach(({ q }) => { ufFpPath(g, X, Y, s, q); g.stroke(); });
+  g.setLineDash([]);
+  // na planie numer siada na styku płyt podłogi (litery podłogi są w środkach płyt, więc się nie zasłaniają)
+  const tall = un.bh > un.bw, ax = tall ? 'y' : 'x', dim = tall ? 'h' : 'w';
+  const joints = o.colors ? [] : (fp => [...new Set(fp.full.concat(fp.pieces).flatMap(t => [t[ax], t[ax] + t[dim]]).map(Math.round))])(ufFloorPlan(st.L, st.D, ufFpDir()));
+  if (s * ufFpb()[1] > 20) all.forEach(({ q, n }) => {
+    if (q.w * s < fs * 1.7 || q.h * s < fs * 1.7) return;
+    const lp = q.lp || [q.w / 2, q.h / 2], r = fs * 0.78, pos = { x: q.x + lp[0], y: q.y + lp[1] };
+    if (!o.colors) {
+      const mid = pos[ax], m = (r + 1) / s, at = joints.filter(j => j >= q[ax] + m && j <= q[ax] + q[dim] - m).sort((a, b) => Math.abs(a - mid) - Math.abs(b - mid) || a - b)[0];
+      if (at !== undefined) pos[ax] = at;
+    }
+    const x = X(pos.x), y = Y(pos.y);
+    g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 1.4; g.strokeStyle = '#234e52'; g.stroke();
+    g.fillStyle = '#234e52'; g.font = `700 ${Math.round(fs)}px ${F}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(n, x, y + 0.5);
+  });
+  g.restore();
+  return { un, kk };
+}
+function ufUnRows(un) { const kk = ufUnKinds(un), cnt = new Map(); un.pieces.forEach(q => { const k = kk.dk(q), r = cnt.get(k) || { n: 0, w: q.w, h: q.h, p: q }; r.n++; cnt.set(k, r); }); return { kk, list: kk.kinds.map(k => cnt.get(k)) }; }
+// opis i legenda w panelu rozrysu
+function ufUnText(un) {
+  if (!un.total) return '';
+  const { kk, list } = ufUnRows(un), chip = (bg, l, txt) => `<span style="display:inline-flex;align-items:center;gap:4px;margin:2px 8px 0 0;white-space:nowrap"><i style="display:inline-block;width:12px;height:12px;background:${bg};border:1px dashed #234e52"></i><b>${l}</b> ${txt}</span>`;
+  let h = un.full.length ? chip('rgba(129,230,217,.5)', '1', `${ufFpDimTxt(un.bw, un.bh, '')} × ${un.full.length}`) : '';
+  list.forEach((r, i) => { h += chip(`hsla(${kk.hue[i % kk.hue.length]},80%,60%,.5)`, kk.num(r.p), `${ufFpDimTxt(r.w, r.h, '')}${r.p.poly ? ' (' + ufFpNotch(r.p, '') + ')' : ''} × ${r.n}`); });
+  return `<b>${un.total}</b> formatek podkładu${ufSheets(un) ? ` (z <b>${ufSheets(un)}</b> płyt ${ufSheetTxt()})` : ''}: ${un.full.length} całych + ${un.boards.length} do pocięcia · cięć: <b>${un.cuts}</b> · odpad ${numPL(Math.max(0, un.waste) / 1e6)} m² · bez okleiny<div style="margin-top:5px;line-height:1.5">${h}</div>`;
+}
+// osobny rysunek płyty podkładowej (widok z góry) → canvas: dodatkowa wizka przy „Generuj 3D” i wydruk z „Produkcji”
+function ufRenderUnder(W) {
+  const d = UF.d, st = d.stand, geo = ufGeom(d), F = 'Segoe UI, Arial, sans-serif', M = 170, TOPM = 200, s = (W - 2 * M) / st.L, X = x => M + x * s, Y = y => TOPM + y * s;
+  const un = ufUnderPlan(), { kk, list } = ufUnRows(un), sys = ufK() ? 'K-Frame' : 'Ultra Frame';
+  const rows = (un.full.length ? 1 : 0) + list.length, yL = Y(st.D) + 90, H = Math.round(yL + rows * 40 + 90);
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H);
+  g.fillStyle = '#1a202c'; g.font = `700 44px ${F}`; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillText(`${sys} — płyta podkładowa (pod podłogą), widok z góry`, M, 78);
+  g.fillStyle = '#4a5568'; g.font = `400 24px ${F}`; g.fillText(`formatki ${lenPL(ufFpb()[0])} × ${lenPL(ufFpb()[1])} ${UNIT()} obrócone o 90° względem podłogi · grubość ${lenPL(ufUnTh())} ${UNIT()} · bez okleiny`, M, 114);
+  geo.parts.forEach(q => { g.fillStyle = '#cbd5e0'; g.fillRect(X(q.x0), Y(q.y0), (q.x1 - q.x0) * s, (q.y1 - q.y0) * s); });          // ścianki tylko dla orientacji
+  ufUnPaint(g, X, Y, s, st, F, { alpha: 1, colors: true, fs: 28, lw: 2.6, dash: [16, 10] });
+  drawArrowLine(g, X(0), Y(0) - 56, X(st.L), Y(0) - 56, 14, '#2b6cb0', 2); g.fillStyle = '#1a202c'; g.font = `600 26px ${F}`; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillText(lenPL(st.L), X(st.L / 2), Y(0) - 66);
+  drawArrowLine(g, X(0) - 56, Y(0), X(0) - 56, Y(st.D), 14, '#2b6cb0', 2); g.save(); g.translate(X(0) - 66, Y(st.D / 2)); g.rotate(-Math.PI / 2); g.fillText(lenPL(st.D), 0, 0); g.restore();
+  g.fillText(`${lenPL(st.L)} × ${lenPL(st.D)} ${UNIT()} · ${numPL(un.area / 1e6)} m²`, X(st.L / 2), Y(st.D) + 44);
+  let y = yL; g.textAlign = 'left'; g.textBaseline = 'middle'; g.font = `500 26px ${F}`;
+  const item = (fill, txt) => { g.fillStyle = fill; g.fillRect(M, y - 14, 44, 28); g.strokeStyle = '#234e52'; g.lineWidth = 1.5; g.setLineDash([7, 4]); g.strokeRect(M, y - 14, 44, 28); g.setLineDash([]); g.fillStyle = '#1a202c'; g.fillText(txt, M + 62, y); y += 40; };
+  if (un.full.length) item('rgba(129,230,217,.45)', `1 — ${ufFpDimTxt(un.bw, un.bh, '')} — całe płyty: ${un.full.length} szt.`);
+  list.forEach((r, i) => item(`hsla(${kk.hue[i % kk.hue.length]},80%,60%,.45)`, `${kk.num(r.p)} — ${ufFpDimTxt(r.w, r.h, '')}${r.p.poly ? ' (' + ufFpNotch(r.p, '') + ')' : ''} — kawałki: ${r.n} szt.`));
+  g.fillStyle = '#2d3748'; g.font = `700 26px ${F}`; g.fillText(`Razem formatek: ${un.total}${ufSheets(un) ? ` (płyt ${ufSheetTxt()}: ${ufSheets(un)})` : ''} · cięć: ${un.cuts} · odpad ${numPL(Math.max(0, un.waste) / 1e6)} m² · płyta nie jest obrzegowana`, M, y + 14);
+  return cv;
+}
 // wymiary stoiska w polach „dł.” i „gł.” — w metrach tylko dla administratora KG (poza samouczkiem)
 const ufSnapOn = () => { if (UF.snapOff === undefined) { try { UF.snapOff = localStorage.getItem('INDEX_UFSNAP') === '0'; } catch (e) { UF.snapOff = false; } } return !UF.snapOff; };       // przyciąganie klocków: pamiętane w przeglądarce
 const ufStandM = () => !!(S.me && S.me.id === 'kg' && !S.tour);
@@ -9643,6 +9728,9 @@ function ufSyncBar() {
   if (!isAdmin()) UF.linkOn = false;
   $('uf-link').classList.toggle('hidden', !isAdmin()); $('uf-link').classList.toggle('on', !!UF.linkOn);          // „Połącz grafiki” — tylko dla administratorów
   { const fp = ufFloorPlan(st.L, st.D, ufFpDir()); $('uf-fp-on').checked = ufFpOn(); if (document.activeElement !== $('uf-fp-dir')) $('uf-fp-dir').value = ufFpDir(); if (document.activeElement !== $('uf-fp-grain')) $('uf-fp-grain').value = ufFpGrain(); if (document.activeElement !== $('uf-fp-th')) $('uf-fp-th').value = ufFpTh() ? numIn(fromMM(ufFpTh())) : ''; $('uf-fp-thu').textContent = UNIT(); ufFpb().forEach((v, i) => { const el = $(i ? 'uf-fp-bw' : 'uf-fp-bl'); if (document.activeElement !== el) el.value = numIn(fromMM(v)); }); $('uf-fp-bu').textContent = UNIT(); $('uf-fp-al').checked = ufFpAlign() || !!ufFpGrain(); $('uf-fp-al').disabled = !!ufFpGrain(); $('uf-fp-dir').disabled = !!ufFpGrain(); $('uf-fp-info').innerHTML = ufFpText(fp) + ufFpLegend(fp); }
+  { const use = ufUnUse(); $('uf-un-box').classList.toggle('hidden', !!S.tour); $('uf-un-use').checked = use; ['uf-un-show-l', 'uf-un-t-l', 'uf-un-th-l'].forEach(i => $(i).classList.toggle('hidden', !use));
+    $('uf-un-show').checked = ufUnShow(); if (document.activeElement !== $('uf-un-t')) $('uf-un-t').value = ufUnT(); $('uf-un-tv').textContent = ufUnT() + '%';
+    if (document.activeElement !== $('uf-un-th')) $('uf-un-th').value = numIn(fromMM(ufUnTh())); $('uf-un-thu').textContent = UNIT(); $('uf-un-info').innerHTML = use ? ufUnText(ufUnderPlan()) : ''; }
   { const fl = ufFloor(); $('uf-fl-ctl').classList.toggle('hidden', !fl); if (!fl) UF.floorEdit = false;
     if (fl) { $('uf-fl-on').checked = !fl.off; if (fl.off) UF.floorEdit = false; const tv = Math.round((fl.t == null ? 0.5 : fl.t) * 100); if (document.activeElement !== $('uf-fl-t')) $('uf-fl-t').value = tv; $('uf-fl-tv').textContent = tv + '%'; if (document.activeElement !== $('uf-fl-w')) $('uf-fl-w').value = numIn(fromMM(fl.w)); }
     $('uf-fl-ed').classList.toggle('on', !!UF.floorEdit); $('uf-cv').style.cursor = UF.floorEdit ? 'move' : UF.fdOn ? 'crosshair' : UF.linkOn ? 'pointer' : ''; }
@@ -10073,6 +10161,7 @@ function ufDraw(light) {
       if (UF.floorEdit) { g.save(); g.strokeStyle = '#3182ce'; g.lineWidth = 2; g.setLineDash([8, 5]); g.strokeRect(X(bb.x), Y(bb.y), bb.w * s, bb.h * s); g.restore(); }
     } }
   if (ufFpOn()) ufFpPaint(g, X, Y, s, st, F);
+  if (ufUnShow()) ufUnPaint(g, X, Y, s, st, F);
   ufFdPaint(g, X, Y, s, F);          // kształt podłogi / rysowanie
   const sides = [['n', 0, 0, st.L, 0], ['e', st.L, 0, st.L, st.D], ['s', 0, st.D, st.L, st.D], ['w', 0, 0, 0, st.D]];
   sides.forEach(([k, x1, y1, x2, y2]) => {
@@ -10895,7 +10984,8 @@ function ufRender3D(o) {
   const grow = (x, y, z) => { const [X, Y] = P(x, y, z); mnX = Math.min(mnX, X); mxX = Math.max(mxX, X); mnY = Math.min(mnY, Y); mxY = Math.max(mxY, Y); };
   boxes.forEach(bx => [[bx.x0, bx.y0], [bx.x1, bx.y0], [bx.x0, bx.y1], [bx.x1, bx.y1]].forEach(([x, y]) => [0, bx.hf].forEach(z => grow(x, y, z))));
   const flTh = ufFpOn() ? ufFpTh() : 0, polyF = ufPoly(), flp = polyF ? polyF.map(([x, y]) => rot(x, y)) : fl;          // grubość podłogi: bryła od poziomu zero w dół, ściany rosną od zera w górę
-  flp.forEach(([x, y]) => { grow(x, y, 0); if (flTh) grow(x, y, -flTh); });
+  const unTh = ufUnShow() ? ufUnTh() : 0;          // płyta podkładowa: warstwa pod podłogą
+  flp.forEach(([x, y]) => { grow(x, y, 0); if (flTh + unTh) grow(x, y, -flTh - unTh); });
   if (o.dims) { const ex = 900; [[-ex, -ex], [st.L + ex, -ex], [st.L + ex, st.D + ex], [-ex, st.D + ex]].forEach(([x, y]) => grow(...rot(x, y), 0)); } // miejsce na wymiary stoiska
   const M = pv ? 8 : 130, TOP = pv ? 8 : 150, BOT = pv ? 8 : 60, bw = mxX - mnX, bh = mxY - mnY;
   const zk = pv ? clamp(d.zoom || 1, 0.5, 8) : 1, s = Math.min((W - 2 * M) / bw, ((pv ? Math.round(418 * W / 572) : 1100) - TOP - BOT) / bh) * zk, H = pv ? Math.round(418 * W / 572) : Math.round(bh * s + TOP + BOT), CW = pv ? W : Math.max(900, Math.round(bw * s + 2 * M));
@@ -10905,11 +10995,13 @@ function ufRender3D(o) {
   const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, CW, H); g.lineJoin = 'round';
   // podłoga stoiska i alejka (otwarte boki)
   g.beginPath(); flp.forEach(([x, y], i) => { const [a, c] = T(x, y, 0); i ? g.lineTo(a, c) : g.moveTo(a, c); }); g.closePath(); g.fillStyle = '#eef2f6'; g.fill(); g.strokeStyle = '#a0aec0'; g.lineWidth = pv ? 1 : 1.2; g.stroke();
-  if (flTh) { let ar = 0; flp.forEach((q, i) => { const b2 = flp[(i + 1) % flp.length]; ar += q[0] * b2[1] - b2[0] * q[1]; });          // boczne ściany płyty od zera w dół: krawędzie zwrócone do kamery
+  const slabSides = (z0, z1, fill, line, dash) => { let ar = 0; flp.forEach((q, i) => { const b2 = flp[(i + 1) % flp.length]; ar += q[0] * b2[1] - b2[0] * q[1]; });          // boczne ściany płyty: krawędzie zwrócone do kamery
     flp.forEach((A, i) => { const B = flp[(i + 1) % flp.length], dx = B[0] - A[0], dy = B[1] - A[1], nx = ar > 0 ? dy : -dy, ny = ar > 0 ? -dx : dx;
       if (nx * sa + ny * ca <= 0) return;
-      const p0 = T(A[0], A[1], 0), p1 = T(B[0], B[1], 0), p2 = T(B[0], B[1], -flTh), p3 = T(A[0], A[1], -flTh);
-      g.beginPath(); g.moveTo(p0[0], p0[1]); g.lineTo(p1[0], p1[1]); g.lineTo(p2[0], p2[1]); g.lineTo(p3[0], p3[1]); g.closePath(); g.fillStyle = '#c9d1db'; g.fill(); g.strokeStyle = '#718096'; g.lineWidth = pv ? 1 : 1.2; g.stroke(); }); }
+      const p0 = T(A[0], A[1], z0), p1 = T(B[0], B[1], z0), p2 = T(B[0], B[1], z1), p3 = T(A[0], A[1], z1);
+      g.beginPath(); g.moveTo(p0[0], p0[1]); g.lineTo(p1[0], p1[1]); g.lineTo(p2[0], p2[1]); g.lineTo(p3[0], p3[1]); g.closePath(); g.fillStyle = fill; g.fill(); g.strokeStyle = line; g.lineWidth = pv ? 1 : 1.2; g.setLineDash(dash || []); g.stroke(); g.setLineDash([]); }); };
+  if (flTh) slabSides(0, -flTh, '#c9d1db', '#718096');          // podłoga od zera w dół
+  if (unTh) { g.save(); g.globalAlpha = 1 - ufUnT() / 100; slabSides(-flTh, -flTh - unTh, '#81c8c0', '#234e52', pv ? [4, 3] : [8, 5]); g.restore(); }
   [['n', 0, 1], ['e', 1, 2], ['s', 2, 3], ['w', 3, 0]].forEach(([k, a, c]) => {
     if (!st.open[k]) return;
     const [x1, y1] = T(fl[a][0], fl[a][1], 0), [x2, y2] = T(fl[c][0], fl[c][1], 0);
@@ -11441,7 +11533,20 @@ function ufProduction() {
       fp.warn.forEach(w => { add(6, '⚠ Uwaga do rysunku', w, 'plain').val = '!'; });
     }
   }
-  const secs = [[0, 'Formatki standardowe'], [1, 'Połówki'], [2, 'Drzwi'], [4, 'Słupki'], [3, 'Dostawki'], [5, 'Konektory'], [6, `Podłoga — płyty ${lenPL(ufFpb()[0])} × ${lenPL(ufFpb()[1])} ${UNIT()}${ufCadPlan() ? ' · rozrys z ZWCAD ' + [ufCad().file, ufCadPlan().mater].filter(Boolean).join(' · ').replace(/[<>&]/g, ' ') : ''}`], [9, 'Ścianki nietypowe']];
+  if (ufUnUse()) {          // płyta podkładowa: osobny dział, bez okleiny
+    const un = ufUnderPlan(), kk = ufUnKinds(un), [BL, BS] = ufFpb(), bn = `płyta podkładowa ${ufLen(BL)} × ${ufLen(BS)}`, pd = q => [Math.max(q.pw, q.ph), Math.min(q.pw, q.ph)];
+    if (un.full.length) add(7, `1 · ${bn} — cała`, 'bez cięcia', 'plain', un.full.length);
+    const pat = new Map();
+    un.boards.forEach(b => { const ps = b.pieces.slice().sort((x, y) => y.pw * y.ph - x.pw * x.ph).map(q => `${kk.num(q)}: ${ufLen(pd(q)[0])} × ${ufLen(pd(q)[1])}${q.poly ? ' (' + ufFpNotch(q, '') + ')' : ''}`).join(' + '), k = ps + '|' + b.pieces.length; const r = pat.get(k) || { ps, n: 0, cnt: b.pieces.length }; r.n++; pat.set(k, r); });
+    pat.forEach(r => add(7, 'Do pocięcia', `kawałki: ${r.ps}${r.n > 1 ? ' (taki układ na ' + r.n + ' płytach)' : ''}`, 'plain', r.n * r.cnt));
+    if (un.total) {
+      add(7, 'Grubość płyty podkładowej', 'płyta nie jest obrzegowana', 'plain').val = lenPL(ufUnTh()) + ' ' + UNIT();
+      const per = ufSheetPer(''); if (per) add(7, `Płyty ${ufSheetTxt()} ${UNIT()} na podkład — całe`, `formatek ${ufLen(BL)} × ${ufLen(BS)} z jednej płyty: ${per} · potrzeba formatek: ${un.total} → płyt: ${ufSheets(un)} (zapas formatek: ${ufSheets(un) * per - un.total})`, 'plain', ufSheets(un));
+      add(7, `Razem płyt ${ufLen(BL)} × ${ufLen(BS)} do zamówienia`, `cięć: ${un.cuts} · odpad ${numPL(Math.max(0, un.waste) / 1e6)} m² (powierzchnia ${numPL(un.area / 1e6)} m²) · ułożone w poprzek płyt podłogi`, 'plain', un.total);
+      if (ufCadPlan() && ufCadPlan().floor && ufFloorPlan().holes.length) add(7, '⚠ Otwory z rysunku', 'płyta podkładowa jest policzona na całej powierzchni, bez otworów', 'plain').val = '!';
+    }
+  }
+  const secs = [[0, 'Formatki standardowe'], [1, 'Połówki'], [2, 'Drzwi'], [4, 'Słupki'], [3, 'Dostawki'], [5, 'Konektory'], [6, `Podłoga — płyty ${lenPL(ufFpb()[0])} × ${lenPL(ufFpb()[1])} ${UNIT()}${ufCadPlan() ? ' · rozrys z ZWCAD ' + [ufCad().file, ufCadPlan().mater].filter(Boolean).join(' · ').replace(/[<>&]/g, ' ') : ''}`], [7, `Płyta podkładowa (pod podłogą) — formatki ${lenPL(ufFpb()[0])} × ${lenPL(ufFpb()[1])} ${UNIT()} obrócone o 90° · bez okleiny`], [9, 'Ścianki nietypowe']];
   const out = secs.map(([sec, title]) => ({ sec, title, list: [...rows.values()].filter(r => r.sec === sec).sort((a, b) => a.label.localeCompare(b.label, 'pl', { numeric: true }) || a.sub.localeCompare(b.sub, 'pl')) }));
   return { out, nRuns: geo.runs.length, nMod };
 }
@@ -11529,6 +11634,7 @@ function ufTechRender() {
     for (let u = 0; u <= U + 1; u += 1000) { g.strokeStyle = u % 5000 === 0 ? '#a0aec0' : '#dde3ea'; g.lineWidth = 1; g.beginPath(); g.moveTo(U_(u), Z(0)); g.lineTo(U_(u), Z(Hmax + 300)); g.stroke(); txt(String(u / 1000), U_(u), Z(Hmax + 300) - 10, 15, '#718096', 'center', 'middle', 500); }
     for (let z = 0; z <= Hmax + 300; z += 1000) { g.strokeStyle = '#dde3ea'; g.lineWidth = 1; g.beginPath(); g.moveTo(U_(0) - 10, Z(z)); g.lineTo(U_(U) + 10, Z(z)); g.stroke(); }
     if (ufFpOn() && ufFpTh()) { g.fillStyle = '#cbd5e0'; g.fillRect(U_(0), Z(0), U * s, Math.max(3, ufFpTh() * s)); g.strokeStyle = '#718096'; g.lineWidth = 1.2; g.strokeRect(U_(0), Z(0), U * s, Math.max(3, ufFpTh() * s)); }       // podłoga: od zera w dół
+    if (ufUnShow()) { const y0 = Z(0) + (ufFpOn() && ufFpTh() ? Math.max(3, ufFpTh() * s) : 0), hu = Math.max(3, ufUnTh() * s); g.save(); g.globalAlpha = 1 - ufUnT() / 100; g.fillStyle = '#81c8c0'; g.fillRect(U_(0), y0, U * s, hu); g.strokeStyle = '#234e52'; g.lineWidth = 1.2; g.setLineDash([8, 5]); g.strokeRect(U_(0), y0, U * s, hu); g.restore(); }
     g.strokeStyle = '#1a202c'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(U_(0) - 20, Z(0)); g.lineTo(U_(U) + 20, Z(0)); g.stroke();
     geo.parts.slice().sort((p, q) => depth(q) - depth(p)).forEach(q => {       // dalsze najpierw, bliższe je zasłaniają
       const ua = uOf(q.x0, q.y0), ub = uOf(q.x1, q.y1), u0 = Math.min(ua, ub), u1 = Math.max(ua, ub), h = q.run ? q.run.h : d.H, para = q.op.t === 'post' || (q.dir & 1) === (along ? 0 : 1);
@@ -11636,15 +11742,21 @@ function ufProductionOpen() {
   const m = openModal({ title: walls ? `Produkcja — ${ufK() ? 'K-Frame' : 'EasyFrame'}: użyte ścianki` : 'Produkcja — podłoga', wide: true,
     body: `<div class="hint${walls ? '' : ' hidden'}" style="margin-bottom:8px">Ścianek na planie: <b>${nRuns}</b> · modułów razem: <b>${nMod}</b>. „Obite dwustronnie” = płyta po obu stronach (grafika, zaplecze albo wysłona ręczna); „jednostronnie” = płyta tylko od frontu.${ufK() ? '' : ' Konektory (EasyFrame): zawsze 2 szt. na każde połączenie modułów — poziomo i na wysokość; każde drzwi mają 2 konektory drzwiowe.'} Wymiary w ${UNIT()}.</div>
       <table class="uf-prod-tb"><thead><tr><th>Formatka</th><th>Obite 1-str.</th><th>Obite 2-str.</th><th>Razem</th></tr></thead><tbody>${body}</tbody></table>`,
-    footer: `<button class="btn" data-print>🖨 Drukuj</button><button class="btn" data-copy>Kopiuj do schowka</button><button class="btn btn-solid" data-c>Zamknij</button>` });
+    footer: `${out.some(x => x.sec === 7 && x.list.length) ? '<button class="btn" data-under style="margin-right:auto" title="Osobna kartka: rysunek płyty podkładowej i jej wykaz">🖨 Płyta podkładowa osobno</button>' : ''}<button class="btn" data-print>🖨 Drukuj</button><button class="btn" data-copy>Kopiuj do schowka</button><button class="btn btn-solid" data-c>Zamknij</button>` });
   m.el.querySelector('[data-c]').onclick = () => m.close();
-  m.el.querySelector('[data-print]').onclick = () => {
-    const sys = ufK() ? 'K-Frame' : 'EasyFrame', title = esc(`Produkcja — ${sys}${S.project && S.project.name ? ' — ' + S.project.name : ''}`);
+  const printDoc = (name, head, inner) => {
+    const sys = ufK() ? 'K-Frame' : 'EasyFrame', title = esc(`${name} — ${sys}${S.project && S.project.name ? ' — ' + S.project.name : ''}`);
     const fr = document.createElement('iframe'); fr.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden';
-    fr.srcdoc = `<!doctype html><html><head><meta charset="utf-8"><title>${title}</title><style>@page{size:A4;margin:12mm}body{font:12px/1.35 'Segoe UI',Arial,sans-serif;color:#1a202c;margin:0}h1{font-size:17px;margin:0 0 4px}.h{color:#4a5568;margin:0 0 10px}table{width:100%;border-collapse:collapse}th,td{border-bottom:1px solid #cbd5e0;padding:4px 6px;text-align:left;vertical-align:top}th:nth-child(n+2),td:nth-child(n+2){text-align:center;width:70px}tr.sec td{background:#edf2f7;font-weight:700;text-transform:uppercase;font-size:11px;letter-spacing:.4px}tr.sec.cut td{background:#fefcbf}small{display:block;color:#718096;font-size:10.5px}tr{break-inside:avoid}</style></head><body><h1>${title}</h1><div class="h">Ścianek na planie: ${nRuns} · modułów razem: ${nMod} · wymiary w ${UNIT()}</div><table><thead><tr><th>Formatka</th><th>Obite 1-str.</th><th>Obite 2-str.</th><th>Razem</th></tr></thead><tbody>${body}</tbody></table></body></html>`;
+    fr.srcdoc = `<!doctype html><html><head><meta charset="utf-8"><title>${title}</title><style>@page{size:A4;margin:12mm}body{font:12px/1.35 'Segoe UI',Arial,sans-serif;color:#1a202c;margin:0}h1{font-size:17px;margin:0 0 4px}.h{color:#4a5568;margin:0 0 10px}table{width:100%;border-collapse:collapse}th,td{border-bottom:1px solid #cbd5e0;padding:4px 6px;text-align:left;vertical-align:top}th:nth-child(n+2),td:nth-child(n+2){text-align:center;width:70px}tr.sec td{background:#edf2f7;font-weight:700;text-transform:uppercase;font-size:11px;letter-spacing:.4px}tr.sec.cut td{background:#fefcbf}small{display:block;color:#718096;font-size:10.5px}tr{break-inside:avoid}img{display:block;max-width:100%;max-height:170mm;margin:0 auto 10px}</style></head><body><h1>${title}</h1><div class="h">${head}</div>${inner}</body></html>`;
     fr.onload = () => { try { fr.contentWindow.focus(); fr.contentWindow.print(); } catch (e) { toast('Nie udało się otworzyć drukowania', 'error'); } setTimeout(() => fr.remove(), 1500); };
     document.body.appendChild(fr);
   };
+  const table = rowsHtml => `<table><thead><tr><th>Formatka</th><th>Obite 1-str.</th><th>Obite 2-str.</th><th>Razem</th></tr></thead><tbody>${rowsHtml}</tbody></table>`;
+  m.el.querySelector('[data-print]').onclick = () => printDoc('Produkcja', `Ścianek na planie: ${nRuns} · modułów razem: ${nMod} · wymiary w ${UNIT()}`, table(body));
+  { const b = m.el.querySelector('[data-under]'); if (b) b.onclick = () => {
+    const x = out.find(q => q.sec === 7), rowsHtml = x.list.map(r => `<tr><td>${esc(r.label)}${r.sub ? `<small>${esc(r.sub)}</small>` : ''}</td><td><b>${r.val || r.plain}</b></td></tr>`).join('');
+    printDoc('Płyta podkładowa', `${esc(x.title)} · wymiary w ${UNIT()}`, `<img src="${ufRenderUnder(1700).toDataURL('image/png')}" alt=""><table><thead><tr><th>Formatka</th><th>Razem</th></tr></thead><tbody>${rowsHtml}</tbody></table>`);
+  }; }
   m.el.querySelector('[data-copy]').onclick = async () => { try { await navigator.clipboard.writeText(tsv.map(r => r.join('\t')).join('\n')); toast('Zestawienie skopiowane (do wklejenia w Excela)', 'success', 3000); } catch (e) { toast('Nie udało się skopiować', 'error'); } };
 }
 // mode: 'photos' = same wizki (3D, wizualizacja, widok z góry), elementy bez zmian; 'layout' = elementy + ich znaczniki na wizce 3D (bez wizualizacji i widoku z góry)
@@ -11766,6 +11878,17 @@ async function ufGenerate(mode = 'photos') {
         UF.d.photoId4 = pT;
       }
     } catch (e) { console.warn('Ultra Frame: widok z góry', e); toast('Widok z góry podłogi się nie udał: ' + e.message, 'error', 6000); }
+    // czwarta wizka: płyta podkładowa osobno
+    if (!layout) try {
+      if (ufFpOn() && ufUnUse() && ufUnderPlan().total) {
+        const cvU = ufRenderUnder(1700), blobU = await new Promise(res => cvU.toBlob(res, 'image/png')), upU = await storeImage(new File([blobU], 'ultra-frame-podklad.png', { type: 'image/png' }), 3200, { png: true });
+        const pU0 = UF.d.photoId5 && S.photos.find(p => p.id === UF.d.photoId5), recU = { url: upU.url, w: upU.w, h: upU.h, name: (ufK() ? 'K-Frame' : 'Ultra Frame') + ' — płyta podkładowa, widok z góry' };
+        let pU = pU0 ? pU0.id : '';
+        if (pU) await DB.update(pPhotos(pid), pU, recU);
+        else { const order = ++ordMax; pU = await DB.add(pPhotos(pid), { ...recU, order, createdAt: nowIso(), createdBy: S.me.id }); addLog(pid, `Ultra Frame: dodano wizkę #${order} (płyta podkładowa, widok z góry)`); }
+        UF.d.photoId5 = pU;
+      }
+    } catch (e) { console.warn('Ultra Frame: płyta podkładowa', e); toast('Rysunek płyty podkładowej się nie udał: ' + e.message, 'error', 6000); }
     const keep = new Set(jobs.map(j => j.run.key + '|' + j.role));
     const orphans = layout ? S.elements.filter(e => e.ufKey && !e.doorFor && !keep.has(e.ufKey + '|' + e.ufRole)) : [];
     UF.d.photoId = photoId; await ufSave(); setTimeout(() => { if (UF.open && UF.d) ufSave(); }, 3500);
@@ -11854,7 +11977,7 @@ async function ufSwitchSystem() {
   if (UF.busy || !UF.d) return;
   const to = ufK() ? 'e' : 'k', nm = to === 'k' ? 'K-Frame' : 'EasyFrame';
   if (UF.d.pieces.length && !await confirmBox(`Przełączyć na <b>${nm}</b>? Ułożone ścianki zostaną usunięte (moduły obu systemów różnią się wymiarami).`, 'Przełącz')) return;
-  ufPush(); const old = UF.d; UF.d = ufFreshLayout(to, { photoId: old.photoId, photoId2: old.photoId2, photoId3: old.photoId3, photoId4: old.photoId4, floor: old.floor, cadMig: old.cadMig });
+  ufPush(); const old = UF.d; UF.d = ufFreshLayout(to, { photoId: old.photoId, photoId2: old.photoId2, photoId3: old.photoId3, photoId4: old.photoId4, photoId5: old.photoId5, floor: old.floor, cadMig: old.cadMig });
   if (old.fp && old.fp.cad) { UF.d.fp = old.fp; UF.d.stand.L = old.stand.L; UF.d.stand.D = old.stand.D; if (old.fpoly) UF.d.fpoly = old.fpoly; if (old.fpa) UF.d.fpa = old.fpa; }          // podłoga z ZWCAD zostaje
   UF.sel = null; UF.rot = false; UF.vw = null; UF.skOn = false; ufInitUi(); ufChanged();
 }
@@ -11955,6 +12078,11 @@ async function closeUltraFrame() {
   $('uf-capsx').onchange = e => { ufPush(); UF.d.stand.capsX = e.target.checked; ufChanged(); };
   $('uf-zap').onchange = e => { ufPush(); UF.d.stand.zap = e.target.checked; ufChanged(); };
   $('uf-fp-on').onchange = e => { ufPush(); UF.d.fp = { ...(UF.d.fp || {}), on: e.target.checked }; ufChanged(); };
+  $('uf-un-use').onchange = e => { ufPush(); ufUnSet({ use: e.target.checked }); ufChanged(); };
+  $('uf-un-show').onchange = e => { ufPush(); ufUnSet({ show: e.target.checked }); ufChanged(); };
+  $('uf-un-t').oninput = e => { ufUnSet({ t: Number(e.target.value) }); $('uf-un-tv').textContent = e.target.value + '%'; ufDraw(); };
+  $('uf-un-t').onchange = () => ufChanged();
+  $('uf-un-th').onchange = e => { const v = String(e.target.value).trim() === '' ? UF_UNDER_TH : toMM(e.target.value); if (!(v >= 3 && v <= 100)) { toast('Podaj grubość płyty podkładowej od ' + lenPL(3) + ' do ' + lenPL(100) + ' ' + UNIT(), 'error'); e.target.value = numIn(fromMM(ufUnTh())); return; } ufPush(); ufUnSet({ th: v }); ufChanged(); };
   $('uf-fp-th').onchange = e => { const v = String(e.target.value).trim() === '' ? 0 : toMM(e.target.value); if (!(v >= 0 && v <= 500)) { toast('Podaj grubość podłogi od 0 do ' + lenPL(500) + ' ' + UNIT(), 'error'); return ufSyncBar(); } ufPush(); UF.d.fp = { ...(UF.d.fp || {}), th: v }; ufChanged(); };
   ['uf-fp-bl', 'uf-fp-bw'].forEach((id, i) => { $(id).onchange = e => {          // rozmiar formatki; puste pole = standard 200 × 90
     const txt = String(e.target.value).trim(), v = txt === '' ? UF_FPB_STD[i] : toMM(txt);
@@ -12361,7 +12489,7 @@ let _ufPh = { src: null, set: null };
 function ufPhotoSet() {
   const src = S.project && S.project.ultraFrame; if (_ufPh.src === src && _ufPh.set) return _ufPh.set;
   let u = {}; try { u = ufFsDec(src) || {}; } catch (e) { u = {}; }
-  _ufPh = { src, set: new Set([u.photoId, u.photoId2, u.photoId3, u.photoId4].filter(Boolean)) }; return _ufPh.set;
+  _ufPh = { src, set: new Set([u.photoId, u.photoId2, u.photoId3, u.photoId4, u.photoId5].filter(Boolean)) }; return _ufPh.set;
 }
 function expCatOfEl(e) {
   const main = (e.backFor || e.doorFor) && S.elements.find(x => x.id === (e.backFor || e.doorFor)), el = main || e;
