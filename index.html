@@ -4006,7 +4006,9 @@ async function trelloPlan(board) {
     const stands = [];
     for (const c of cards) {
       const name = trelloStandName(c.name, info.name);
-      const stand = S.projects.find(p => p.trelloCard === c.id) || (fair && S.projects.find(p => canSee(p) && p.fairId === fair.id && trNorm(p.name) === trNorm(name))) || null;
+      const same = p => canSee(p) && trNorm(p.name) === trNorm(name);
+      const stand = S.projects.find(p => p.trelloCard === c.id) || (fair && S.projects.find(p => p.fairId === fair.id && same(p)))
+        || S.projects.find(p => !p.fairId && !p.archived && same(p)) || null;          // stoisko założone wcześniej bez targów — nie robimy drugiego
       let atts = (c.attachments || []).filter(a => a.isUpload && /^image\//.test(a.mimeType || '')).sort((a, b) => (b.id === c.idAttachmentCover) - (a.id === c.idAttachmentCover));
       if (stand && stand.trelloCard) { const have = new Set((await DB.list(pPhotos(stand.id))).map(x => x.trelloAtt).filter(Boolean)); atts = atts.filter(a => !have.has(a.id)); }
       const pack = trLocal(c.due), newPack = !!(stand && pack && stand.deadlinePack !== pack && stand.trelloDue !== pack);
@@ -4051,6 +4053,11 @@ async function trelloImport(plan, progress = () => {}) {
         } else {
           const d = { ...trello, updatedAt: nowIso() };
           if (x.newPack) { d.deadlinePack = x.pack; if (gfxOf(x.stand) > x.pack) d.deadlineGfx = x.pack; }
+          if (!x.stand.fairId) {          // stoisko bez targów: podpinamy je do targów z listy i bierzemy ich terminy
+            Object.assign(d, { fairId: f.id, fair: f.name, city: f.city || '', eventStart: f.eventStart || '', eventEnd: f.eventEnd || '',
+              deadlineGfx: f.deadlineGfx || autoDeadline(f.eventStart), deadlinePack: x.pack || f.deadlinePack || autoPack(f.eventStart) });
+            if (d.deadlinePack && d.deadlineGfx > d.deadlinePack) d.deadlineGfx = d.deadlinePack;
+          }
           if (!x.stand.notes && x.notes) d.notes = x.notes;
           await DB.update(C_PROJECTS, pid, d); res.updated++;
           addLog(pid, 'Import z Trello' + (x.newPack ? ': termin pakowania → ' + fmtDateTime(x.pack) : ''));
@@ -4104,7 +4111,7 @@ async function trelloPreview() {
     const f = g.fair, head = `${esc(f ? f.name : g.info.name)}${(f ? f.city : g.info.city) ? ' · ' + esc(f ? f.city : g.info.city) : ''} · ${day(f ? f.eventStart : g.info.eventStart)} – ${day(f ? f.eventEnd : g.info.eventEnd)}`;
     return `<div style="margin:10px 0 4px;font-weight:700">${head} <span style="font-weight:600;color:${f ? 'var(--gray)' : '#2f855a'}">${f ? '(targi już są w INDEX)' : '(nowe targi)'}</span></div>` + g.stands.map((x, si) => {
       const kb = x.atts.reduce((a, q) => a + (q.bytes || 0), 0), p = x.stand;
-      const what = !p ? '<b style="color:#2f855a">nowe</b>' : `już jest w INDEX (wizek: ${p.photosCount || 0}) — zaznacz, aby uzupełnić`;
+      const what = !p ? '<b style="color:#2f855a">nowe</b>' : !p.fairId ? `w INDEX jest już „${esc(p.name)}” bez targów (wizek: ${p.photosCount || 0}) — zaznacz, aby podpiąć do tych targów i uzupełnić` : `już jest w INDEX (wizek: ${p.photosCount || 0}) — zaznacz, aby uzupełnić`;
       const pk = !x.pack ? 'bez terminu na karcie' : p && x.newPack ? `pakowanie: ${dm(packOf(p))} → <b>${dm(x.pack)}</b>` : `pakowanie: ${dm(x.pack)}`;
       return `<label style="display:flex;gap:8px;align-items:flex-start;padding:4px 0;border-bottom:1px solid #edf2f7;cursor:pointer"><input type="checkbox" data-tri="${gi}.${si}" ${x.on ? 'checked' : ''} style="margin-top:3px">
         <span style="flex:1;min-width:0"><b>${esc(x.name)}</b> — ${what}<small style="display:block;color:var(--gray)">${pk} · nowych wizek: ${x.atts.length}${kb ? ` (${numPL(kb / 1048576)} MB)` : ''}${x.notes ? ' · uwagi: ' + esc(x.notes.slice(0, 80)) : ''}</small></span></label>`;
