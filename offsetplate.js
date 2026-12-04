@@ -122,7 +122,7 @@ async function plPack() {
     PL.plates = plates; PL.src = V3.bodies; PL.o = o; if (PL.sel >= plates.length) PL.sel = -1; PL.warn = warn; PL.skip = skip; PL.cache.clear();
     const use = (o.xb - o.xa) * (o.yb - o.ya);
     $('pl-report').innerHTML = plates.length ? `<b>${plates.length}</b> płyt, ${plates.reduce((s, p) => s + p.items.length, 0)} części<br>` + PL_GRP.map(([k, l]) => { const ps = plates.filter(p => p.grp === k); return ps.length ? `${l}: ${ps.length} ${ps.length === 1 ? 'płyta' : 'płyt'} (${ps.map(p => Math.round(100 * p.area / use) + '%').join(', ')})` : ''; }).filter(Boolean).join('<br>') + (warn.length ? '<br><span style="color:#c53030">' + warn.join('<br>') + '</span>' : '') : 'Brak części do rozmieszczenia.';
-    ['pl-e3', 'pl-es'].forEach(id => { $(id).disabled = !plates.length; });
+    ['pl-e3', 'pl-es', 'pl-bs'].forEach(id => { $(id).disabled = !plates.length; });
     plMsg(''); plTabs(); plDraw();
   } catch (e) { console.error(e); plMsg('Błąd rozmieszczania: ' + (e && e.message || e)); setTimeout(() => plMsg(''), 5000); }
   PL.busy = false; $('pl-go').disabled = false;
@@ -374,6 +374,92 @@ async function plExport(kind) {
   saveBlob(fileBase() + '_plyty_3MF.zip', await zipFiles(files, 'application/zip')); toast(`Zapisano ${files.length} plików 3MF w ZIP`);
 }
 
+// ---------------- projekt Bambu Studio: wszystkie płyty w jednym .3mf, dokładnie tak jak tutaj ----------------
+// Bambu układa płyty projektu w siatce: kolumn ≈ √n, krok = 1,2 × wymiar płyty, kolejne rzędy w dół (−Y).
+// Bez Metadata/project_settings.config Bambu nie czyta płyt, więc plik zawsze niesie ustawienia drukarki:
+// domyślne H2D (bambu_h2d.json) albo wzięte z dowolnego projektu .3mf użytkownika (pamiętane w przeglądarce).
+const PL_BS_KEY = 'offsetBambuUst';
+const PL_EX = { podstawa: 1, klosz: 2, litera: 3, plaster: 4 };          // numer filamentu dla rodzaju części
+const plXml = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+async function zipRead(u8, name) {
+  const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength), dec = new TextDecoder();
+  let e = u8.length - 22; while (e >= 0 && dv.getUint32(e, true) !== 0x06054b50) e--;
+  if (e < 0) throw new Error('to nie jest plik .3mf');
+  let p = dv.getUint32(e + 16, true); const n = dv.getUint16(e + 10, true);
+  for (let i = 0; i < n && p + 46 <= u8.length; i++) {
+    const method = dv.getUint16(p + 10, true), size = dv.getUint32(p + 20, true), nl = dv.getUint16(p + 28, true), xl = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true), at = dv.getUint32(p + 42, true);
+    if (dec.decode(u8.subarray(p + 46, p + 46 + nl)) === name) {
+      const from = at + 30 + dv.getUint16(at + 26, true) + dv.getUint16(at + 28, true), data = u8.subarray(from, from + size);
+      if (!method) return data;
+      return new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+    }
+    p += 46 + nl + xl + cl;
+  }
+  return null;
+}
+function plBsUser() { try { return JSON.parse(localStorage.getItem(PL_BS_KEY) || 'null'); } catch (e) { return null; } }
+async function plBsSettings() {
+  const u = plBsUser(); if (u && u.ps) return u;
+  const r = await fetch('bambu_h2d.json'); if (!r.ok) throw new Error('nie wczytałem domyślnych ustawień drukarki');
+  const ps = await r.json(), col = [$('b3-cp').value, $('b3-ck').value].map(plHex).concat([plHex($('b3-cp').value), '#dd6b20']).map(c => c.toUpperCase());
+  ps.filament_colour = col; if (ps.filament_multi_colour) ps.filament_multi_colour = col.slice();
+  return { ps, name: '' };
+}
+function plBsBed(ps) { const a = (ps.printable_area || []).map(s => String(s).split('x').map(Number)); return a.length ? [Math.max(...a.map(q => q[0])), Math.max(...a.map(q => q[1]))] : [0, 0]; }
+const plBsCols = n => { const v = Math.sqrt(n), r = Math.round(v); return v > r ? r + 1 : r; };
+async function plBsBlob(plates, ps) {
+  const [W, D] = plBsBed(ps), cols = plBsCols(plates.length), nf = Math.max(1, [].concat(ps.filament_settings_id || []).length), ver = ps.version || '02.00.00.00';
+  const model = [`<?xml version="1.0" encoding="UTF-8"?>\n<model unit="millimeter" xml:lang="en-US" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02" xmlns:BambuStudio="http://schemas.bambulab.com/package/2021">\n<metadata name="Application">BambuStudio-${plXml(ver)}</metadata>\n<metadata name="BambuStudio:3mfVersion">1</metadata>\n<resources>\n`];
+  const build = [], cfg = ['<?xml version="1.0" encoding="UTF-8"?>\n<config>\n'], plc = [];
+  let id = 0;
+  plates.forEach((p, i) => {
+    const ox = (i % cols) * W * 1.2, oy = -Math.floor(i / cols) * D * 1.2, ins = [];
+    p.items.forEach(q => {
+      const it = q.it, hz = it.zh / 2, th = q.ang * Math.PI / 180, cs = Math.cos(th), sn = Math.sin(th), name = plXml(it.name), P = it.xyz, T = it.tri; id++;
+      model.push(`<object id="${id}" type="model"><mesh><vertices>`);
+      for (let v = 0; v < P.length; v += 3) model.push(`<vertex x="${P[v].toFixed(4)}" y="${P[v + 1].toFixed(4)}" z="${(P[v + 2] - hz).toFixed(4)}"/>`);
+      model.push('</vertices><triangles>');
+      for (let t = 0; t < T.length; t += 3) model.push(`<triangle v1="${T[t]}" v2="${T[t + 1]}" v3="${T[t + 2]}"/>`);
+      model.push('</triangles></mesh></object>\n');
+      const m = [cs, sn, 0, -sn, cs, 0, 0, 0, 1].map(v => +v.toFixed(9)).concat([ox + q.x, oy + q.y, hz].map(v => +v.toFixed(5)));
+      build.push(`<item objectid="${id}" transform="${m.join(' ')}" printable="1"/>\n`);
+      cfg.push(`<object id="${id}"><metadata key="name" value="${name}"/><metadata key="extruder" value="${Math.min(PL_EX[it.grp] || 1, nf)}"/><part id="${id}" subtype="normal_part"><metadata key="name" value="${name}"/><metadata key="matrix" value="1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1"/></part></object>\n`);
+      ins.push(`<model_instance><metadata key="object_id" value="${id}"/><metadata key="instance_id" value="0"/><metadata key="identify_id" value="${100 + id}"/></model_instance>`);
+    });
+    plc.push(`<plate><metadata key="plater_id" value="${i + 1}"/><metadata key="plater_name" value="${plXml(p.label + ' ' + p.no)}"/><metadata key="locked" value="false"/>${ins.join('')}</plate>\n`);
+  });
+  model.push('</resources>\n<build>\n', ...build, '</build>\n</model>\n'); cfg.push(...plc, '</config>\n');
+  const enc = new TextEncoder(), f = (name, text) => ({ name, data: enc.encode(text) });
+  return zipFiles([
+    f('[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/></Types>'),
+    f('_rels/.rels', '<?xml version="1.0" encoding="UTF-8"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Target="/3D/3dmodel.model" Id="rel-1" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/></Relationships>'),
+    f('3D/3dmodel.model', model.join('')), f('Metadata/model_settings.config', cfg.join('')), f('Metadata/project_settings.config', JSON.stringify(ps, null, 1))], 'model/3mf');
+}
+async function plBambu() {
+  if (!PL.plates.length || PL.busy) return;
+  if (PL.src !== V3.bodies) return toast('Bryły się zmieniły — najpierw naciśnij „Rozmieść”');
+  try {
+    const set = await plBsSettings(), o = PL.o, [W, D] = plBsBed(set.ps);
+    if (Math.abs(W - o.W) > 0.5 || Math.abs(D - o.D) > 0.5) return toast(`Ustawienia druku są dla płyty ${fmt(W, 0)} × ${fmt(D, 0)} mm, a tu układasz na ${fmt(o.W, 0)} × ${fmt(o.D, 0)} mm — zmień wymiar płyty albo ustawienia`);
+    plMsg('Składam projekt Bambu…'); await new Promise(r => setTimeout(r, 30));
+    saveBlob(`${fileBase()}_Bambu_${PL.plates.length}plyt.3mf`, await plBsBlob(PL.plates, set.ps)); plMsg('');
+    toast(`Projekt Bambu: ${PL.plates.length} płyt, ${PL.plates.reduce((s, p) => s + p.items.length, 0)} części` + (PL.skip.length ? ` · UWAGA: ${PL.skip.length} nie mieści się i nie ma ich w pliku` : '') + ' · w Bambu: Plik → Otwórz projekt');
+  } catch (e) { console.error(e); plMsg(''); toast('Nie udało się złożyć projektu: ' + (e && e.message || e)); }
+}
+function plBsInfo() {
+  const u = plBsUser(), el = $('pl-bs-info'); $('pl-bs-def').classList.toggle('hidden', !u);
+  el.innerHTML = 'Ustawienia druku: <b>' + (u ? plXml(u.name) : 'domyślne H2D 0.4, 0,20 mm, PLA') + '</b><br>Filament 1 = podstawy, 2 = klosze, 3 = litery pełne, 4 = plasterki.<br>W Bambu Studio: <b>Plik → Otwórz projekt</b> (nie „Importuj”).';
+}
+async function plBsLoad(file) {
+  try {
+    const raw = await zipRead(new Uint8Array(await file.arrayBuffer()), 'Metadata/project_settings.config');
+    if (!raw) throw new Error('w tym pliku nie ma ustawień druku (zapisz go w Bambu Studio jako projekt)');
+    const ps = JSON.parse(new TextDecoder().decode(raw)), [W, D] = plBsBed(ps); if (!W || !D) throw new Error('nie widzę wymiaru płyty w ustawieniach');
+    localStorage.setItem(PL_BS_KEY, JSON.stringify({ ps, name: `${file.name} — ${ps.printer_model || 'drukarka'}, ${[].concat(ps.filament_settings_id || []).length} filam.` }));
+    plBsInfo(); const o = plOpt(); toast(Math.abs(W - o.W) > 0.5 || Math.abs(D - o.D) > 0.5 ? `Wczytane. Uwaga: ta drukarka ma płytę ${fmt(W, 0)} × ${fmt(D, 0)} mm — ustaw taki wymiar płyty` : 'Ustawienia druku wczytane i zapamiętane');
+  } catch (e) { console.error(e); toast('Nie wczytałem ustawień: ' + (e && e.message || e)); }
+}
+
 async function openPL() {
   if (!W.base) return toast('Najpierw wczytaj kontury');
   closePlatePop();
@@ -390,6 +476,8 @@ $('b-pl').onclick = openPL;
 $('b-2d').onclick = () => { closePL(); close3D(); };
 $('b-3d').onclick = async () => { if (PL.open) { closePL(); $('v3d').classList.remove('hidden'); $('b-3d').classList.add('on'); showPanel('bryla', true); if (V3.dirty) await open3D(); else { size3D(); render3D(); } } else open3D(); };
 $('pl-go').onclick = plPack; $('pl-e1').onclick = () => plExport('1'); $('pl-e3').onclick = () => plExport('3'); $('pl-es').onclick = () => plExport('stl');
+$('pl-bs').onclick = plBambu; $('pl-bs-load').onclick = () => $('pl-bs-file').click(); $('pl-bs-def').onclick = () => { localStorage.removeItem(PL_BS_KEY); plBsInfo(); };
+$('pl-bs-file').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) plBsLoad(f); }; plBsInfo();
 $('vpl-n').onchange = plDraw; new ResizeObserver(() => { if (!PL.open) return; if (PL.mode !== '3d') return plDraw2D(); if (PL.t && PL.t.key === plGrid(PL.o || plOpt()).key) pl3Size(); else pl3Build(); }).observe($('vpl-c'));
 $('vpl-m2').onclick = () => plMode('2d'); $('vpl-m3').onclick = () => plMode('3d'); document.querySelectorAll('#vpl-views [data-v]').forEach(b => { b.onclick = () => pl3View(b.dataset.v); });
 $('vpl-cv').addEventListener('click', e => plAct(plTarget2D(e)));
