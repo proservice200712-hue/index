@@ -2756,6 +2756,25 @@ function arcZones(W, D, r) {
   arcSegList(W, D, r).forEach(s => { if (s.k === 'łuk') { const l = z[z.length - 1]; if (l && l[1] === x) l[1] = x + s.len; else z.push([x, x + s.len]); } x += s.len; });
   return z;
 }
+// segmenty pasa do zwymiarowania pod rysunkiem: odcinki między granicami stref łuków; x0 / x1 w pikselach od lewej krawędzi paska o szerokości FW.
+// Etykiety, które nie mieszczą się obok siebie, schodzą pod kreskę (lv 1, 2…); measure(txt) = szerokość napisu, gap = minimalny odstęp
+function arcSegDims(pls, FW, measure, gap) {
+  const kx = FW / pls.reduce((a, q) => a + q.gw, 0), items = []; let cx = 0;
+  pls.forEach(q => {
+    const z = q.arcs || [];
+    if (z.length) {
+      const c = [...new Set([0, q.w, ...z.flat()])].filter(v => v >= 0 && v <= q.w).sort((a, b) => a - b);
+      c.slice(1).forEach((b, i) => { const a = c[i], txt = lenPL(b - a); items.push({ x0: (cx + q.bb.l + a) * kx, x1: (cx + q.bb.l + b) * kx, txt, arc: z.some(([x, y]) => x <= a && y >= b), tw: measure(txt) }); });
+    }
+    cx += q.gw;
+  });
+  if (!items.length) return null;
+  const end = [];
+  items.forEach(o => { const m = (o.x0 + o.x1) / 2; let i = 0; while (end[i] !== undefined && m - o.tw / 2 < end[i] + gap) i++; end[i] = m + o.tw / 2; o.lv = i; });
+  return { items, levels: end.length };
+}
+let DIM_CTX = null;
+const dimTextW = txt => { if (!DIM_CTX) DIM_CTX = document.createElement('canvas').getContext('2d'); DIM_CTX.font = "400 11.5px Bahnschrift, 'Segoe UI', Arial, sans-serif"; return DIM_CTX.measureText(txt).width; };
 // wymiary zadruku wewnątrz: z wymiaru zewnętrznego odjęta grubość profilu (promień też)
 const arcInner = el => { const t = hangInset(el); return [Math.max(0, Number(el.w) - 2 * t), Math.max(0, depthOf(el) - 2 * t), Math.max(0, arcR(el) - t)]; };
 const arcSegsTxt = (W, D, r) => 'pas: ' + arcSegList(W, D, r).map(x => (x.k === 'łuk' ? '⌒ ' : '') + lenPL(x.len)).join(' + ') + ' ' + UNIT();
@@ -7645,7 +7664,9 @@ function renderGraph() {
     const e = mi >= 0 ? { ...eRaw, thumb: pieceThumb(eRaw, mi), qty: pieceQty(eRaw, mi) } : eRaw;
     const t = typeById(e.typeId), lab = markOf(e), dims = hasDims(e), g = isHang(e) ? { ...grossOf(e), b: 0 } : grossOf(e);
     // mały element: powiększony w całości (dłuższy bok min. 44 px), proporcje boków bez zmian
-    const fw0 = g.w * k, fh0 = g.h * k, up = dims && Math.max(fw0, fh0) < 44 ? 44 / Math.max(fw0, fh0) : 1;
+    // „Kwadrat + łuk”: pas co najmniej 300 px, żeby wymiary segmentów były czytelne także obok dużo większych elementów
+    const arcEl = isHang(e) && dims && dimsMode(e) === 'arc';
+    const fw0 = g.w * k, fh0 = g.h * k, up = dims && arcEl && fw0 < 300 ? 300 / fw0 : dims && Math.max(fw0, fh0) < 44 ? 44 / Math.max(fw0, fh0) : 1;
     const FW = dims ? Math.max(8, fw0 * up) : 120, FH = dims ? Math.max(8, fh0 * up) : 80;
     // spad z każdej strony (grafika na drzwi: lewy / prawy / góra / dół różne); reszta — jeden spad dookoła
     const bx = dims ? (g.box || (g.b ? { l: g.b, r: g.b, t: g.b, b: g.b } : null)) : null, sx = g.w ? FW / g.w : k, sy = g.h ? FH / g.h : k;
@@ -7656,10 +7677,13 @@ function renderGraph() {
     const hangBl = hangPl.length > 0 && hangBleedAny(hangBleed(e));
     const insPl = isHang(e) && dims && e.inside ? (planesOf(e) || []).filter(q => q.side === 'inside') : [];
     const outRows = hangPl.length ? (hangPl.length > 1 ? 1 : 0) + 1 + (hangBl ? 1 : 0) : 0, inRows = insPl.length ? (insPl.length > 1 ? 1 : 0) + 1 + (hangBl ? 1 : 0) : 0;
-    const inTop = hangPl.length ? FH + 16 + outRows * 22 + 24 : 0;       // górna krawędź paska zadruku wewnętrznego (pod wymiarami zewnętrznymi)
+    // „Kwadrat + łuk”: pod paskiem znaczki łuków i rząd wymiarów segmentów (segH = wysokość tego pasa)
+    const segOf = pls => pls.length && dims ? arcSegDims(pls, FW, dimTextW, 3) : null, segH = sd => sd ? 30 + (sd.levels - 1) * 12 : 0;
+    const segOut = segOf(hangPl), segIn = segOf(insPl);
+    const inTop = hangPl.length ? FH + 16 + segH(segOut) + outRows * 22 + 24 : 0;       // górna krawędź paska zadruku wewnętrznego (pod wymiarami zewnętrznymi)
     // połączone grafiki (Ultra / K-Frame): kreska łączenia i wymiary części — tylko w podglądzie; eksport bez kreski, z wymiarem całkowitym
     const seams = dims && !hangPl.length && !e.doorFor && !e.backFor ? seamsOf(e).filter(q => q.p < (Number(e.w) || 0)) : [];
-    const LM = !dims ? 0 : hangPl.length ? (hangBl ? 56 : 32) : g.b ? 56 : 32, BM = !dims ? 0 : hangPl.length ? (insPl.length ? inTop + 16 + inRows * 22 + 6 : 10 + outRows * 22) : (g.b ? 44 : 24) + (seams.length ? 22 : 0);
+    const LM = !dims ? 0 : hangPl.length ? (hangBl ? 56 : 32) : g.b ? 56 : 32, BM = !dims ? 0 : hangPl.length ? (insPl.length ? inTop + 16 + segH(segIn) + inRows * 22 + 6 : 10 + segH(segOut) + outRows * 22) : (g.b ? 44 : 24) + (seams.length ? 22 : 0);
     const W = LM + FW + 4, H = FH + BM, QW = !eRaw.multi && qtyOf(e) > 1 ? 52 : 0; // miejsce na „×3” obok miniatury (Multi: ilość jest na miniaturach pozycji)
     let svg = '';
     if (dims) {
@@ -7674,10 +7698,15 @@ function renderGraph() {
       if (hangPl.length) {
         // pasek płaszczyzn z wymiarami: każda netto (bez spadu), razem netto, razem ze spadem + wysokości; zadruk wewnątrz — ten sam blok niżej
         const hangBlock = (top, pls) => {
-          const bl = pls.some(q => hangBleedAny(q.bb)), tw = pls.reduce((a2, q) => a2 + q.gw, 0), mh = Math.max(...pls.map(q => q.gh)), kx = FW / tw, ky = FH / mh, rowY = i => top + FH + 16 + i * 22;
+          const bl = pls.some(q => hangBleedAny(q.bb)), tw = pls.reduce((a2, q) => a2 + q.gw, 0), mh = Math.max(...pls.map(q => q.gh)), kx = FW / tw, ky = FH / mh, sd = segOf(pls), rowY = i => top + FH + 16 + segH(sd) + i * 22;
           const netX = (q, c0) => [LM + (c0 + q.bb.l) * kx, LM + (c0 + q.gw - q.bb.r) * kx];
           const nx0 = LM + pls[0].bb.l * kx, nx1 = LM + FW - pls[pls.length - 1].bb.r * kx;
           let o2 = `<rect x="${LM}" y="${top}" width="${FW}" height="${FH}" fill="none" stroke="#a0aec0"/>`, row = 0, cx = 0;
+          if (sd) { const ly = top + FH + 28; sd.items.forEach(o => {
+            const x0 = LM + o.x0, x1 = LM + o.x1, m = (x0 + x1) / 2, hw = Math.max(2, Math.min(7, (x1 - x0) / 2 - 1)), yb = top + FH + 11;
+            o2 += ext(x0, top + FH, x0, ly + 2) + ext(x1, top + FH, x1, ly + 2) + L(x0, ly, x1, ly, '') + `<text x="${m}" y="${o.lv ? ly + 11 + (o.lv - 1) * 12 : ly - 4}" text-anchor="middle">${o.txt}</text>`;
+            if (o.arc) o2 += `<path d="M${m - hw} ${yb}Q${m} ${yb - 9} ${m + hw} ${yb}" fill="none" stroke="#2d3748" stroke-width="1.3"/>`;      // łuk pod paskiem — nie zasłania grafiki
+          }); }
           if (pls.length > 1) { pls.forEach(q => { const [x0, x1] = netX(q, cx); o2 += ext(x0, top + FH, x0, rowY(row) + 2) + ext(x1, top + FH, x1, rowY(row) + 2) + L(x0, rowY(row), x1, rowY(row), cm(q.w)); cx += q.gw; }); row++; }
           o2 += ext(nx0, top + FH, nx0, rowY(row) + 2) + ext(nx1, top + FH, nx1, rowY(row) + 2) + L(nx0, rowY(row), nx1, rowY(row), cm(pls.reduce((a2, q) => a2 + q.w, 0))); row++;
           if (bl) { o2 += ext(LM, top + FH, LM, rowY(row) + 2) + ext(LM + FW, top + FH, LM + FW, rowY(row) + 2) + L(LM, rowY(row), LM + FW, rowY(row), cm(tw)); row++; }
@@ -7714,12 +7743,11 @@ function renderGraph() {
     const netOverlay = (top, pls) => { const tw = pls.reduce((a2, q) => a2 + q.gw, 0), mh = Math.max(...pls.map(q => q.gh)), kx = FW / tw, ky = FH / mh; let cx = 0;
       return pls.map(q => { const r = `<rect x="${LM + (cx + q.bb.l) * kx}" y="${top + q.bb.t * ky}" width="${q.w * kx}" height="${q.h * ky}" fill="none" stroke="#e08a9d" stroke-width="1.2" stroke-dasharray="4 3"/>`; cx += q.gw; return r; }).join(''); };
     const hangFrame = hangBl ? `<svg class="gc-dsvg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${netOverlay(0, hangPl)}${insPl.length ? netOverlay(inTop, insPl) : ''}</svg>` : '';
-    // „Kwadrat + łuk”: przerywane kreski na granicach prosta / łuk i znaczek łuku nad strefą łuku (z białą obwódką — widoczne także na grafice)
+    // „Kwadrat + łuk”: przerywane kreski na granicach prosta / łuk (z białą obwódką — widoczne także na grafice); znaczki łuków są pod paskiem, przy wymiarach
     const arcOverlay = (top, pls) => { const tw = pls.reduce((a2, q) => a2 + q.gw, 0), mh = Math.max(...pls.map(q => q.gh)), kx = FW / tw, ky = FH / mh; let cx = 0, o = '';
       const two = (tag, geo, dash) => `<${tag} ${geo} fill="none" stroke="#fff" stroke-width="3" opacity=".85"/><${tag} ${geo} fill="none" stroke="#2d3748" stroke-width="1.2"${dash ? ' stroke-dasharray="4 3"' : ''}/>`;
-      pls.forEach(q => { const X = v => LM + (cx + q.bb.l + v) * kx, yt = top + q.bb.t * ky + 10;
-        (q.arcs || []).forEach(([a, b]) => { [a, b].filter(v => v > 0 && v < q.w).forEach(v => o += two('line', `x1="${X(v)}" y1="${top}" x2="${X(v)}" y2="${top + FH}"`, true));
-          if (X(b) - X(a) >= 18 && FH >= 22) { const m = (X(a) + X(b)) / 2; o += two('path', `d="M${m - 7} ${yt}Q${m} ${yt - 9} ${m + 7} ${yt}"`); } });
+      pls.forEach(q => { const X = v => LM + (cx + q.bb.l + v) * kx;
+        (q.arcs || []).forEach(z => z.filter(v => v > 0 && v < q.w).forEach(v => o += two('line', `x1="${X(v)}" y1="${top}" x2="${X(v)}" y2="${top + FH}"`, true)));
         cx += q.gw; });
       return o; };
     const hangArcs = hangPl.some(q => (q.arcs || []).length) ? `<svg class="gc-dsvg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${arcOverlay(0, hangPl)}${insPl.length ? arcOverlay(inTop, insPl) : ''}</svg>` : '';
@@ -12614,16 +12642,19 @@ async function renderIndexA3(stamp) {
   const areaW = availW, FS = 24, GX = 56, GY = 34, MINF = 24, MTG = 16, MLB = 44;       // Multi: odstęp kafelków, miejsce na etykietę (J1 ×2) nad kafelkiem
   const withD = rows.filter(r => r.w !== '');
   const maxH = Math.max(1, ...withD.map(r => r.bh)), maxW = Math.max(1, ...withD.map(r => r.bw));
+  const expSegH = sd => sd ? 60 + (sd.levels - 1) * 26 : 0;
   const cardOf = (r, k) => {
     const d = r.w !== '', gb = r.spad;
-    const fw0 = r.bw * k, fh0 = r.bh * k, up = d && Math.max(fw0, fh0) < MINF * 2 ? MINF * 2 / Math.max(fw0, fh0) : 1; // proporcje bez zmian
+    const arcMin = d && isHang(r.el) && dimsMode(r.el) === 'arc' ? Math.min(720, areaW - 120) : 0;      // „Kwadrat + łuk”: pas na tyle szeroki, żeby zmieściły się wymiary segmentów
+    const fw0 = r.bw * k, fh0 = r.bh * k, up = fw0 < arcMin ? arcMin / fw0 : d && Math.max(fw0, fh0) < MINF * 2 ? MINF * 2 / Math.max(fw0, fh0) : 1; // proporcje bez zmian
     const FW = d ? Math.max(6, fw0 * up) : 160, FH = d ? Math.max(6, fh0 * up) : 100;
     // konstrukcja podwieszana „inny kształt”: rzędy strzałek pod pasem płaszczyzn (każda płaszczyzna, całość bez spadu, całość do druku)
     const hpN = isHang(r.el) && d ? (planesOf(r.el) || []).filter(q => q.side !== 'inside') : [], hpBl = hpN.length > 0 && hangBleedAny(hangBleed(r.el));
     const hpIn = isHang(r.el) && d && r.el.inside ? (planesOf(r.el) || []).filter(q => q.side === 'inside') : [];
     const hpRows = hpN.length ? (hpN.length > 1 ? 1 : 0) + 1 + (hpBl ? 1 : 0) : 0, hpInRows = hpIn.length ? (hpIn.length > 1 ? 1 : 0) + 1 + (hpBl ? 1 : 0) : 0;
     const sm = d && !hpN.length && !r.el.doorFor && !r.el.backFor ? seamsOf(r.el).filter(q => q.p < (Number(r.w) || 0)) : [];       // podział grafiki: wymiary części w eksporcie (bez kreski)
-    const LM = !d ? 0 : hpN.length ? (hpBl ? 104 : 60) : gb ? 104 : 60, BM = (!d ? 0 : hpN.length ? (hpIn.length ? FH + 106 + hpRows * 46 + (hpInRows - 1) * 46 : 14 + hpRows * 46) : gb ? 88 : 48) + (sm.length ? 46 : 0);
+    const segEx = pls => { if (!pls.length) return 0; g.font = `400 ${FS}px ${PDF_FONT}`; return expSegH(arcSegDims(pls, FW, t => g.measureText(t).width, 6)); };       // „Kwadrat + łuk”: rząd wymiarów segmentów
+    const LM = !d ? 0 : hpN.length ? (hpBl ? 104 : 60) : gb ? 104 : 60, BM = (!d ? 0 : hpN.length ? (hpIn.length ? FH + 106 + hpRows * 46 + (hpInRows - 1) * 46 : 14 + hpRows * 46) + segEx(hpN) + segEx(hpIn) : gb ? 88 : 48) + (sm.length ? 46 : 0);
     const mN = r.el.multi ? multiN(r.el) : 0, qw = mN ? 0 : (r.qty || 1) > 1 ? 110 : 0;      // Multi: jedno okienko, kafelki J1, J2… obok siebie, ilość przy każdym
     const hwOn = isHang(r.el) && d && !vizEls.has(r.el.id), hwL = hwOn ? hwList(r.el) : [], hpim = hwOn ? hwImgs['pod/prof-' + hangProf(r.el)[0] + '.png'] : null, hwH = hwOn ? 168 : 0;
     const hwW = hwOn ? (hpim ? hpim.width / hpim.height * 120 : 60) + 44 + hwL.length * 112 : 0;
@@ -12799,7 +12830,9 @@ async function renderIndexA3(stamp) {
       const th = thumbs[r.el.id + (cd.mN ? '#m0' : '')] || (cd.mN ? null : undefined);
       const hpl = isHang(r.el) && d ? (planesOf(r.el) || []).filter(q => q.side !== 'inside') : [];
       const insA = isHang(r.el) && d && r.el.inside ? (planesOf(r.el) || []).filter(q => q.side === 'inside') : [];
-      const hBlA = hpl.length > 0 && hangBleedAny(hangBleed(r.el)), outRowsA = hpl.length ? (hpl.length > 1 ? 1 : 0) + 1 + (hBlA ? 1 : 0) : 0, inFy = fy + FH + 36 + outRowsA * 46 + 24;
+      const hBlA = hpl.length > 0 && hangBleedAny(hangBleed(r.el)), outRowsA = hpl.length ? (hpl.length > 1 ? 1 : 0) + 1 + (hBlA ? 1 : 0) : 0;
+      const segOfA = pls => { if (!pls.length) return null; g.font = `400 ${FS}px ${PDF_FONT}`; return arcSegDims(pls, FW, t => g.measureText(t).width, 6); };
+      const inFy = fy + FH + 36 + expSegH(segOfA(hpl)) + outRowsA * 46 + 24;
       if (hpl.length) { // paski płaszczyzn: jeden obrazek na całość (także na spady), linie podziału na wierzchu; zadruk wewnątrz — drugi pasek niżej
         const strip = (sy, pls, whole, off) => {
           const tw = pls.reduce((a2, q) => a2 + q.gw, 0), sk = FW / tw; let cx = fx;
@@ -12839,16 +12872,21 @@ async function renderIndexA3(stamp) {
         if (hpl.length) {
           const hangDims = (sy, pls) => {
             const tw = pls.reduce((a2, q) => a2 + q.gw, 0), mh = Math.max(...pls.map(q => q.gh)), kx = FW / tw, ky = FH / mh, bl = pls.some(q => hangBleedAny(q.bb));
-            const rowY = i => sy + FH + 36 + i * 46, rx = (v, row) => ext(v, sy + FH, v, rowY(row) + 4);
+            const sd = segOfA(pls), rowY = i => sy + FH + 36 + expSegH(sd) + i * 46, rx = (v, row) => ext(v, sy + FH, v, rowY(row) + 4);
             if (bl) { g.setLineDash([10, 7]); g.strokeStyle = '#f4a6b4'; g.lineWidth = 2; let c2 = fx; pls.forEach(q => { g.strokeRect(c2 + q.bb.l * kx, sy + q.bb.t * ky, q.w * kx, q.h * ky); c2 += q.gw * kx; }); g.setLineDash([]); }
-            if (!noFrame) {       // „Kwadrat + łuk”: przerywane kreski na granicach prosta / łuk i znaczek łuku (informacyjnie, jak w widoku)
+            if (!noFrame) {       // „Kwadrat + łuk”: przerywane kreski na granicach prosta / łuk (informacyjnie, jak w widoku)
               const two = (path, dash) => { for (const [col, lw, ds] of [['rgba(255,255,255,.85)', 6, []], ['#2d3748', 2.2, dash]]) { g.strokeStyle = col; g.lineWidth = lw; g.setLineDash(ds); g.beginPath(); path(); g.stroke(); } g.setLineDash([]); };
               let c3 = fx;
-              pls.forEach(q => { const X = v => c3 + (q.bb.l + v) * kx, yt = sy + q.bb.t * ky + 28;
-                (q.arcs || []).forEach(([a, b]) => { [a, b].filter(v => v > 0 && v < q.w).forEach(v => two(() => { g.moveTo(X(v), sy); g.lineTo(X(v), sy + FH); }, [10, 7]));
-                  if (X(b) - X(a) >= 36 && FH >= 44) { const m = (X(a) + X(b)) / 2; two(() => g.arc(m, yt, 22, Math.PI * 1.22, Math.PI * 1.78), []); } });
+              pls.forEach(q => { const X = v => c3 + (q.bb.l + v) * kx;
+                (q.arcs || []).forEach(z => z.filter(v => v > 0 && v < q.w).forEach(v => two(() => { g.moveTo(X(v), sy); g.lineTo(X(v), sy + FH); }, [10, 7])));
                 c3 += q.gw * kx; });
             }
+            if (sd) { const ly = sy + FH + 58; sd.items.forEach(o => {       // wymiary segmentów; znaczek łuku pod paskiem — nie zasłania grafiki
+              const x0 = fx + o.x0, x1 = fx + o.x1, m = (x0 + x1) / 2, rr = Math.max(5, Math.min(20, (x1 - x0) / 2));
+              ext(x0, sy + FH, x0, ly + 4); ext(x1, sy + FH, x1, ly + 4); drawArrowLine(g, x0, ly, x1, ly, Math.max(5, Math.min(14, (x1 - x0) / 3)), AC, 2);
+              g.fillStyle = TXT; g.font = `400 ${FS}px ${PDF_FONT}`; g.textAlign = 'center'; g.fillText(o.txt, m, o.lv ? ly + 26 + (o.lv - 1) * 26 : ly - 8); g.textAlign = 'left';
+              if (o.arc) { g.strokeStyle = '#2d3748'; g.lineWidth = 2.4; g.beginPath(); g.arc(m, sy + FH + 31, rr, Math.PI * 1.22, Math.PI * 1.78); g.stroke(); }
+            }); }
             const nxa = fx + pls[0].bb.l * kx, nxb = fx + FW - pls[pls.length - 1].bb.r * kx;
             let row = 0, cx = fx;
             if (pls.length > 1) { pls.forEach(q => { const xa = cx + q.bb.l * kx, xb = cx + (q.gw - q.bb.r) * kx; rx(xa, row); rx(xb, row); hDim(xa, xb, rowY(row), q.w); cx += q.gw * kx; }); row++; }   // każda płaszczyzna: wymiar netto
