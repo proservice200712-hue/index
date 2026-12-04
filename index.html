@@ -226,6 +226,10 @@
   .lang { width: 28px; height: 28px; padding: 2px; border: none; background: none; cursor: pointer; border-radius: 50% !important; opacity: .55; transition: opacity .15s, transform .15s; display: flex; }
   .lang:hover { opacity: .9; transform: scale(1.08); }
   .lang.on { opacity: 1; box-shadow: 0 0 0 2px var(--accent); }
+  .lang.cur { opacity: 1; }
+  .menu.lang-menu { min-width: 170px; }
+  .menu.lang-menu svg { display: block; border-radius: 50%; }
+  .menu.lang-menu .ok { margin-left: auto; font-weight: 800; }
   .lang svg { display: block; }
   .avatar-sm { display: inline-flex; width: 22px; height: 22px; border-radius: 50% !important; align-items: center; justify-content: center; font-size: 0.6rem; font-weight: 800; color: #fff; flex: 0 0 auto; }
   .menu { position: absolute; background: #fff; color: var(--dark); box-shadow: 0 6px 24px rgba(0,0,0,0.25); min-width: 220px; z-index: 100; padding: 6px 0; }
@@ -499,35 +503,13 @@
   .fl-row .fl-n small { display: block; color: var(--gray); font-weight: 400; font-size: .72rem; }
   .fl-drop { outline: 2px dashed transparent; outline-offset: 3px; min-height: 60px; }
   .fl-drop.drag { outline-color: var(--accent); }
-  /* rozrys podłogi z ZWCAD */
-  .cad-how { font-size: .8rem; color: var(--gray); line-height: 1.55; margin-bottom: 10px; }
+  /* podłoga z ZWCAD (ZWCad-IN) */
+  .cad-how { font-size: .8rem; color: var(--gray); line-height: 1.55; }
   .cad-how a { color: var(--blue); font-weight: 700; white-space: nowrap; }
-  .cad-card { border: 1px solid var(--line); background: #fff; padding: 10px; margin-bottom: 12px; }
-  .cad-h { display: flex; gap: 8px; align-items: flex-start; }
-  .cad-h .grow, .cad-kuna .grow { flex: 1 1 auto; min-width: 0; }
-  .cad-h small { display: block; color: var(--gray); font-size: .72rem; overflow-wrap: anywhere; }
-  .cad-warn { background: #fffaf0; border-left: 4px solid var(--orange); padding: 7px 10px; margin-top: 8px; font-size: .8rem; line-height: 1.5; }
-  .cad-ok { color: var(--green); font-weight: 700; font-size: .8rem; margin-top: 8px; }
-  .cad-floor { margin: 8px 0; }
-  .cad-svg { display: block; width: 100%; max-height: 46vh; font-family: var(--font); font-weight: 800; fill: #1a202c; }
-  .cad-cap { text-align: center; font-size: .75rem; color: var(--gray); margin-top: 3px; }
-  .cad-t { width: 100%; border-collapse: collapse; font-size: .8rem; }
-  .cad-t th { text-align: left; font-size: .65rem; text-transform: uppercase; color: var(--gray); padding: 3px 6px; border-bottom: 2px solid var(--line); }
-  .cad-t td { padding: 3px 6px; border-bottom: 1px solid var(--line); vertical-align: middle; }
-  .cad-t td small { display: block; color: var(--gray); font-size: .68rem; }
-  .cad-t td.bad { color: var(--red); font-weight: 800; }
-  .cad-t tr.hole td { color: var(--gray); }
-  .cad-chk { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
-  .cad-sum { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 10px; }
-  .cad-sum div { border: 1px solid var(--line); padding: 6px 8px; background: var(--bg); }
-  .cad-sum div.hl { border-color: var(--accent); }
-  .cad-sum b { display: block; font-size: 1.25rem; }
-  .cad-sum span { font-size: .68rem; color: var(--gray); }
-  .cad-set, .cad-kuna { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; font-size: .78rem; }
-  .cad-set input { width: 74px; padding: 3px 5px; }
-  .cad-set select, .cad-kuna input { padding: 3px 5px; }
-  .cad-sent { color: var(--green); font-weight: 700; }
-  @media (max-width: 700px) { .cad-sum { grid-template-columns: repeat(2, 1fr); } .cad-t th:nth-child(2), .cad-t td:nth-child(2), .cad-t th:nth-child(6), .cad-t td:nth-child(6) { display: none; } }
+  #uf-fp-cad { font-size: .76rem; line-height: 1.45; margin-bottom: 8px; }
+  #uf-fp-cad .cad-w { background: #fffaf0; color: #1a202c; border-left: 4px solid var(--orange); padding: 5px 8px; margin-top: 5px; max-height: 150px; overflow: auto; }
+  #uf-fp-cad .cad-holes { display: flex; flex-wrap: wrap; gap: 3px 10px; align-items: center; margin: 6px 0; }
+  #uf-fp-cad .cad-holes label { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
 
   /* znaczniki na wizce: łagodne pulsowanie; najechanie na wiersz = duży, mocniej pulsujący */
   #overlay .mk { transform-box: fill-box; transform-origin: center; animation: mkPulse 2s ease-in-out infinite; }
@@ -1165,7 +1147,7 @@
   <div class="hdr-title hdr-app hidden" id="hdr-kuna" onclick="goKuna()" title="Przejdź do KUNA — produkcja (to samo konto)">KU<span>NA</span></div>
   <div class="hdr-title hdr-app hidden" id="hdr-ax" onclick="goArch()" title="Przejdź do Archiwum X">ARCHIWUM <span>X</span></div>
   <div class="hdr-project hidden" id="hdr-project">
-    <button class="btn btn-sm" onclick="goHome()">‹ Projekty</button><span id="hdr-ow"></span>
+    <span id="hdr-ow"></span>
     <div class="hdr-mid" style="min-width:0">
       <div class="pname" id="hdr-pname"></div>
       <div class="pfair" id="hdr-pfair"></div>
@@ -1263,7 +1245,7 @@
       <div id="drop-hint" class="hidden">Upuść, aby dodać wizki</div>
       <div id="uf-pane" class="hidden">
         <div class="uf-bar">
-          <span class="uf-grp"><button type="button" id="uf-prod" title="Produkcja: zestawienie użytych ścianek — formatki standardowe, połówki, dostawki i ścianki nietypowe, z podziałem na obite jednostronnie / dwustronnie">🏭 Produkcja</button><button type="button" id="uf-tech" class="hidden" title="Rys-tech: rysunek techniczny z siatką i wymiarami — widok z góry (duży), front i bok od alejki. Do pobrania jako PNG albo do wydruku.">📐 Rys-tech</button><button type="button" id="uf-max" class="hidden" title="Eksport do 3ds Max (administrator): plik .index3d (ścianki, drzwi, podłoga, płaszczyzny grafik z UV i adresami tekstur). W Maxie: ikona „INDEX 3D” (skrypt Zainstaluj_INDEX3D.ms) wczytuje model i nakłada tekstury na sloty materiałów.">⬇ 3ds Max</button><button type="button" id="uf-sketch" class="hidden" title="Rysowanie: narysuj ściany kreską (zielona = ściany, zaplecze, pokoje; żółta = drzwi), a program ułoży z nich moduły 99,5 i 49,75. K-Frame: moduły 99,5 i 49,7; EasyFrame: moduły 99,2 i 49,6 + słupki w narożnikach i na stykach. Dostępne na początku, gdy na planie nie ma jeszcze ścianek.">✎ Rysowanie</button></span>
+          <span class="uf-grp"><button type="button" id="uf-prod" title="Produkcja: zestawienie użytych ścianek — formatki standardowe, połówki, dostawki i ścianki nietypowe, z podziałem na obite jednostronnie / dwustronnie">🏭 Produkcja</button><button type="button" id="uf-tech" class="hidden" title="Rys-tech: rysunek techniczny z siatką i wymiarami — widok z góry (duży), front i bok od alejki. Do pobrania jako PNG albo do wydruku.">📐 Rys-tech</button><button type="button" id="uf-max" class="hidden" title="Eksport do 3ds Max (administrator): plik .index3d (ścianki, drzwi, podłoga, płaszczyzny grafik z UV i adresami tekstur). W Maxie: ikona „INDEX 3D” (skrypt Zainstaluj_INDEX3D.ms) wczytuje model i nakłada tekstury na sloty materiałów.">⬇ 3ds Max</button><button type="button" id="uf-zwcad" title="ZWCad-IN: wczytaj rozrys podłogi narysowany w ZWCAD (polecenie DOINDEX) — staje się podłogą w edytorze, a „Produkcja” liczy formatki">ZWCad-IN</button><button type="button" id="uf-sketch" class="hidden" title="Rysowanie: narysuj ściany kreską (zielona = ściany, zaplecze, pokoje; żółta = drzwi), a program ułoży z nich moduły 99,5 i 49,75. K-Frame: moduły 99,5 i 49,7; EasyFrame: moduły 99,2 i 49,6 + słupki w narożnikach i na stykach. Dostępne na początku, gdy na planie nie ma jeszcze ścianek.">✎ Rysowanie</button></span>
           <span class="uf-grp"><button type="button" id="uf-zo" title="Pomniejsz (−, kółko myszy)">−</button><span id="uf-zl" class="uf-zl">100%</span><button type="button" id="uf-zi" title="Powiększ (+, kółko myszy)">＋</button><button type="button" id="uf-zf" title="Dopasuj do okna (F)">⤢</button><button type="button" id="uf-meas" title="Miarka: kliknij dwa punkty na planie — pokaże się ich odległość (przyciąga do narożników ścianek i stoiska). Shift przy klikaniu przełącza skos ↔ poziom/pion. Esc kończy.">📏</button><button type="button" id="uf-measm" class="hidden" title="Tryb miarki: po skosie (dowolna linia) albo poziom/pion (linia blokuje się na bliższej osi). Shift = chwilowo odwrotnie."></button><button type="button" id="uf-snap" title="Przyciąganie klocków: włączone — klocek przyciąga się do końców i boków innych ścianek, krawędzi stoiska i siatki 5 cm. Kliknij, aby wyłączyć (klocki ustawiają się swobodnie, co 1 cm)">🧲</button></span>
           <span class="uf-grp"><button type="button" id="uf-sysb" title="System ram: EasyFrame (aluminium E80) albo K-Frame (kratownica z kantówek). Zmiana czyści ułożone ścianki."></button></span>
           <span class="uf-grp"><button type="button" id="uf-undo" title="Cofnij (Ctrl+Z)">⟲</button><button type="button" id="uf-del" title="Usuń zaznaczony klocek (Backspace)">⌫</button></span>
@@ -1317,6 +1299,7 @@
             </div>
           </details>
           <details class="pcat" open data-k="fplan"><summary class="pct"><i class="ti ti-layout-grid"></i>Rozrys podłogi<i class="ti ti-chevron-down pcv"></i></summary>
+            <div id="uf-fp-cad" class="hidden"></div>
             <div class="pchips">
               <label class="pchip wide" title="Pokaż rozrys płyt podłogowych na planie stoiska"><i class="ti ti-eye"></i><span>pokaż na planie</span><input type="checkbox" id="uf-fp-on" checked></label>
               <label class="pchip wide" title="Rozmiar formatki podłogi: dłuższy × krótszy bok. Standard to 200 × 90 cm, można wpisać inny, np. 100 × 90. Puste pole = standard"><i class="ti ti-dimensions"></i><span>formatka</span><input type="text" inputmode="decimal" id="uf-fp-bl" style="max-width:52px">×<input type="text" inputmode="decimal" id="uf-fp-bw" style="max-width:52px"><b id="uf-fp-bu" style="font-weight:600;color:var(--gray)"></b></label>
@@ -2136,14 +2119,10 @@ I18N_PAIRS.push(['✎ zmień znak', '✎ змінити позначку', '✎ 
   ['Kliknij, aby zmienić znak', 'Клікни, щоб змінити позначку', 'Click to change the mark'], ['Gdy ten znak ma już inny element, zamienią się znakami.', 'Якщо цю позначку вже має інший елемент, вони поміняються позначками.', 'If another element already has this mark, they will swap marks.'],
   ['Zmień', 'Змінити', 'Change']);
 I18N_PAIRS.push(['Podświetlenie', 'Підсвічування', 'Lighting']);
-I18N_PAIRS.push(['📐 Rozrys', '📐 Розкрій', '📐 Floor cut'], ['📐 Rozrys podłogi z ZWCAD', '📐 Розкрій підлоги з ZWCAD', '📐 Floor cut from ZWCAD'],
-  ['+ Wczytaj plik .indexpod', '+ Завантажити файл .indexpod', '+ Load .indexpod file'], ['⬇ Pobierz DOINDEX.lsp', '⬇ Завантажити DOINDEX.lsp', '⬇ Download DOINDEX.lsp'],
-  ['Na tym stoisku nie ma jeszcze rozrysu z ZWCAD.', 'На цьому стенді ще немає розкрою з ZWCAD.', 'No ZWCAD floor cut on this stand yet.'],
-  ['Sprawdź rysunek:', 'Перевірте креслення:', 'Check the drawing:'], ['✓ Sztuki na podłodze zgadzają się z legendą', '✓ Кількість на підлозі відповідає легенді', '✓ Floor counts match the legend'],
-  ['Litera', 'Літера', 'Letter'], ['Kształt', 'Форма', 'Shape'], ['Wymiar', 'Розмір', 'Size'], ['Na podłodze', 'На підлозі', 'On floor'], ['W legendzie', 'У легенді', 'In legend'], ['Płyta do cięcia', 'Плита для різання', 'Board to cut'],
-  ['z wycięciem / skosem', 'з вирізом / скосом', 'with notch / bevel'], ['otwór', 'отвір', 'opening'], ['elementy', 'елементи', 'parts'], ['m² elementów', 'м² елементів', 'm² of parts'], ['m okleiny (pełne obwody)', 'м крайки (повні периметри)', 'm of edging (full perimeters)'], ['płyt surowych (szacunek)', 'сирих плит (оцінка)', 'raw boards (estimate)'],
-  ['Płyta surowa', 'Сира плита', 'Raw board'], ['obrzynek', 'обрізка', 'trim'], ['rzaz', 'пропил', 'kerf'], ['usłojenie', 'напрямок волокон', 'grain'], ['bez znaczenia', 'не має значення', 'any'], ['wzdłuż długości podłogi', 'вздовж довжини підлоги', 'along floor length'], ['w poprzek podłogi', 'поперек підлоги', 'across floor'],
-  ['Termin', 'Термін', 'Due'], ['Usuń z planu', 'Прибрати з плану', 'Remove from plan'], ['📤 Wyślij do planu KUNA', '📤 Надіслати в план KUNA', '📤 Send to KUNA plan'], ['📤 Zaktualizuj w KUNA', '📤 Оновити в KUNA', '📤 Update in KUNA']);
+I18N_PAIRS.push(['ZWCad-IN — podłoga z ZWCAD', 'ZWCad-IN — підлога з ZWCAD', 'ZWCad-IN — floor from ZWCAD'],
+  ['Wczytaj plik .indexpod', 'Завантажити файл .indexpod', 'Load .indexpod file'], ['⬇ Pobierz DOINDEX.lsp', '⬇ Завантажити DOINDEX.lsp', '⬇ Download DOINDEX.lsp'],
+  ['Rozrys z ZWCAD:', 'Розкрій із ZWCAD:', 'ZWCAD floor cut:'], ['Sprawdź rysunek:', 'Перевірте креслення:', 'Check the drawing:'],
+  ['Otwory (nie cięte):', 'Отвори (не ріжуться):', 'Openings (not cut):'], ['✕ Usuń rozrys z ZWCAD', '✕ Прибрати розкрій ZWCAD', '✕ Remove ZWCAD floor cut']);
 I18N_PAIRS.push(['📎 Pliki', '📎 Файли', '📎 Files'], ['📎 Pliki stoiska', '📎 Файли стенда', '📎 Stand files'], ['+ Dodaj pliki', '+ Додати файли', '+ Add files'], ['Zamknij', 'Закрити', 'Close'],
   ['Pobierz', 'Завантажити', 'Download'], ['Otwórz w edytorze', 'Відкрити в редакторі', 'Open in the editor'], ['Offsety elementów', 'Офсети елементів', 'Element offsets'], ['Offsety stoiska', 'Офсети стенда', 'Stand offsets'],
   ['Pliki pomocnicze', 'Допоміжні файли', 'Helper files'], ['⌖ Nowy offset do tego stoiska', '⌖ Новий офсет для цього стенда', '⌖ New offset for this stand'], ['Szablon', 'Шаблон', 'Template'],
@@ -2220,14 +2199,29 @@ const FLAGS = {
   en: '<clipPath id="fen"><circle cx="12" cy="12" r="11"/></clipPath><g clip-path="url(#fen)"><rect width="24" height="24" fill="#012169"/><path d="M0 0 L24 24 M24 0 L0 24" stroke="#fff" stroke-width="5"/><path d="M0 0 L24 24 M24 0 L0 24" stroke="#c8102e" stroke-width="1.6"/><path d="M12 0 V24 M0 12 H24" stroke="#fff" stroke-width="7"/><path d="M12 0 V24 M0 12 H24" stroke="#c8102e" stroke-width="4"/></g>',
 };
 const LANG_NAMES = { pl: 'Polski', uk: 'Українська', en: 'English' };
-function renderLangs() {
-  $('langs').innerHTML = ['pl', 'uk', 'en'].map(l => `<button type="button" class="lang ${l === LANG ? 'on' : ''}" data-l="${l}" title="${LANG_NAMES[l]}" data-noi18n>
-    <svg viewBox="0 0 24 24" width="24" height="24">${FLAGS[l]}<circle cx="12" cy="12" r="11" fill="none" stroke="#fff" stroke-width="1.5"/></svg></button>`).join('');
-  $('langs').querySelectorAll('.lang').forEach(b => b.onclick = () => {
-    if (b.dataset.l === LANG) return;
-    try { localStorage.setItem('INDEX_LANG', b.dataset.l); } catch (e) {}
+const langFlag = l => `<svg viewBox="0 0 24 24" width="24" height="24">${FLAGS[l]}<circle cx="12" cy="12" r="11" fill="none" stroke="#fff" stroke-width="1.5"/></svg>`;
+function renderLangs() {          // jedna flaga (bieżący język); kliknięcie rozwija listę
+  const t = { pl: 'Język: Polski — kliknij, aby zmienić', uk: 'Мова: Українська — натисни, щоб змінити', en: 'Language: English — click to change' }[LANG];
+  $('langs').innerHTML = `<button type="button" class="lang cur" id="lang-cur" title="${t}" aria-label="${t}" data-noi18n>${langFlag(LANG)}</button>`;
+  $('lang-cur').onclick = toggleLangMenu;
+}
+function toggleLangMenu(ev) {
+  ev.stopPropagation();
+  const open = document.querySelector('.menu.lang-menu');
+  document.querySelectorAll('.menu').forEach(m => m.remove());
+  if (open) return;
+  const m = document.createElement('div'), r = $('lang-cur').getBoundingClientRect();
+  m.className = 'menu lang-menu'; m.setAttribute('data-noi18n', '');
+  m.style.right = Math.max(4, window.innerWidth - r.right - 60) + 'px'; m.style.top = (r.bottom + 6) + 'px';
+  m.innerHTML = ['pl', 'uk', 'en'].map(l => `<div class="mi" data-l="${l}">${langFlag(l)}<span>${LANG_NAMES[l]}</span>${l === LANG ? '<span class="ok">✓</span>' : ''}</div>`).join('');
+  m.onclick = e => {
+    const it = e.target.closest('[data-l]'); if (!it) return;
+    m.remove();
+    if (it.dataset.l === LANG) return;
+    try { localStorage.setItem('INDEX_LANG', it.dataset.l); } catch (er) {}
     location.reload();
-  });
+  };
+  document.body.appendChild(m);
 }
 renderLangs();
 
@@ -4119,10 +4113,9 @@ function renderProjectHeader() {
   updateClock(); renderTodoBtn();
   $('hdr-actions').innerHTML = `
     ${isAdmin() ? `<button class="btn" onclick="copyOrder()" title="Skopiuj listę elementów do schowka — do wklejenia w mailu">📋 Zlecenie</button>` : ''}
-    ${!isViewer() || cadList(p).length ? `<button class="btn" onclick="openCadDialog()" title="Rozrys podłogi narysowany w ZWCAD (polecenie DOINDEX): lista formatek, sztuki, płyty i plan dla KUNA">📐 Rozrys${cadList(p).length ? ' (' + cadList(p).length + ')' : ''}</button>` : ''}
     ${isAdmin() ? `<button class="btn" onclick="openFilesDialog()" title="Pliki pomocnicze stoiska: offsety, informacje dla produkcji…">📎 Pliki${standFileCount(p) ? ' (' + standFileCount(p) + ')' : ''}</button>` : ''}
     ${isAdmin() ? `<button class="btn" onclick="openExportDialog()">⇩ Eksport</button>` : ''}`;
-  // folder stoiska na dysku: po lewej od Offset Wizard (tuż po prawej od „‹ Projekty”)
+  // folder stoiska na dysku: po lewej od Offset Wizard (tuż przed nazwą stoiska)
   $('hdr-ow').innerHTML = (isAdmin() && window.showDirectoryPicker ? `<button class="btn btn-sm hidden" id="sd-btn" onclick="sdClick()" style="margin-right:6px"></button>` : '') + owBtn('btn btn-sm');
   sdBtnRefresh();
 }
@@ -4214,7 +4207,6 @@ function addLog(pid, text, eid, extra) {
 }
 
 // === CADPOD:start — odczyt pliku .indexpod (polecenie DOINDEX w ZWCAD) i obliczenia rozrysu
-const CP_SHEET = { W: 2800, H: 2070, trim: 20, kerf: 4, grain: '' };
 function cpDecode(buf) {
   try { return new TextDecoder('utf-8', { fatal: true }).decode(buf); }
   catch (e) { return new TextDecoder('windows-1250').decode(buf); }
@@ -4401,70 +4393,28 @@ function cpAnalyze(raw) {
     types, warn
   };
 }
-// układanie prostokątów na płytach surowych (MaxRects, kilka wariantów — bierzemy najmniejszą liczbę płyt); to szacunek, nie rozkrój
-function cpNest(rects, opt) {
-  const o = { ...CP_SHEET, ...(opt || {}) };
-  const W = o.W - o.trim + o.kerf, H = o.H - o.trim + o.kerf;
-  const items = [], over = [];
-  rects.forEach(r => {
-    const w = (o.grain === 'y' ? r.h : r.w) + o.kerf, h = (o.grain === 'y' ? r.w : r.h) + o.kerf, rot = !o.grain;
-    if ((w <= W + 0.5 && h <= H + 0.5) || (rot && h <= W + 0.5 && w <= H + 0.5)) items.push({ w, h, rot }); else over.push(r);
-  });
-  const sorts = [(a, b) => b.w * b.h - a.w * a.h, (a, b) => Math.max(b.w, b.h) - Math.max(a.w, a.h) || b.w * b.h - a.w * a.h, (a, b) => Math.min(b.w, b.h) - Math.min(a.w, a.h) || b.w * b.h - a.w * a.h];
-  const scores = [(f, w, h) => [Math.min(f.w - w, f.h - h), Math.max(f.w - w, f.h - h)], (f, w, h) => [f.w * f.h - w * h, Math.min(f.w - w, f.h - h)], (f, w, h) => [f.y + h, f.x], (f, w, h) => [f.x + w, f.y]];
-  let best = items.length ? Infinity : 0;
-  sorts.forEach(so => scores.forEach(sc => {
-    const list = items.slice().sort(so), bins = [];
-    for (const it of list) {
-      let pick = null;
-      const tryBin = (bin, bi) => bin.forEach(f => {
-        for (const [w, h] of it.rot && it.w !== it.h ? [[it.w, it.h], [it.h, it.w]] : [[it.w, it.h]]) {
-          if (w > f.w + 0.5 || h > f.h + 0.5) continue;
-          const s = sc(f, w, h);
-          if (!pick || s[0] < pick.s[0] || (s[0] === pick.s[0] && s[1] < pick.s[1])) pick = { bi, x: f.x, y: f.y, w, h, s };
-        }
-      });
-      bins.some((b, i) => { tryBin(b, i); return !!pick; });
-      if (!pick) { bins.push([{ x: 0, y: 0, w: W, h: H }]); tryBin(bins[bins.length - 1], bins.length - 1); }
-      const next = [];
-      bins[pick.bi].forEach(f => {
-        if (pick.x >= f.x + f.w || pick.x + pick.w <= f.x || pick.y >= f.y + f.h || pick.y + pick.h <= f.y) return next.push(f);
-        if (pick.x > f.x) next.push({ x: f.x, y: f.y, w: pick.x - f.x, h: f.h });
-        if (pick.x + pick.w < f.x + f.w) next.push({ x: pick.x + pick.w, y: f.y, w: f.x + f.w - pick.x - pick.w, h: f.h });
-        if (pick.y > f.y) next.push({ x: f.x, y: f.y, w: f.w, h: pick.y - f.y });
-        if (pick.y + pick.h < f.y + f.h) next.push({ x: f.x, y: pick.y + pick.h, w: f.w, h: f.y + f.h - pick.y - pick.h });
-      });
-      bins[pick.bi] = next.filter((a, i) => !next.some((b, j) => i !== j && a.x >= b.x && a.y >= b.y && a.x + a.w <= b.x + b.w && a.y + a.h <= b.y + b.h && (j < i || a.x !== b.x || a.y !== b.y || a.w !== b.w || a.h !== b.h)));
-    }
-    best = Math.min(best, bins.length);
-  }));
-  return { sheets: best, over: over.length };
-}
-// sumy dla rozrysu: liczone elementy (bez otworów), pola, okleina (pełne obwody), płyty surowe
-function cpTotals(plan, sheet) {
-  const cut = plan.types.filter(t => !t.hole), names = new Set(cut.map(t => t.k));
-  const rects = plan.floor.cells.filter(c => names.has(c.k)).map(c => { const b = cpBox(c.p); return { w: b.w, h: b.h }; });
-  const nest = cpNest(rects, sheet);
-  return { parts: cut.reduce((a, t) => a + t.qty, 0), m2: cut.reduce((a, t) => a + t.qty * t.area, 0) / 1e6, edgeM: cut.reduce((a, t) => a + t.qty * t.per, 0) / 1000,
-    holesM2: plan.types.filter(t => t.hole).reduce((a, t) => a + t.qty * t.area, 0) / 1e6, floorM2: plan.floor.area / 1e6, sheets: nest.sheets, over: nest.over };
-}
 // === CADPOD:end
 
 // =====================================================================
-//  ROZRYS Z ZWCAD: ręcznie narysowana podłoga → plik .indexpod (polecenie DOINDEX) → stoisko → plan KUNA
-//  Lista w project.cad; wynik odczytu trzymany jako tekst JSON (Firestore nie przyjmuje tablic w tablicach).
+//  PODŁOGA Z ZWCAD (przycisk „ZWCad-IN” w Ultra Frame): rozrys narysowany ręcznie → plik .indexpod (polecenie DOINDEX)
+//  → podłoga w edytorze. Formatki, cięcie, okleinę i płyty liczy ten sam kod co przy rozrysie z INDEX.
+//  Zapis: UF.d.fp.cad = { file, at, by, data: JSON jako tekst (Firestore nie przyjmuje tablic w tablicach), holes: { litera: true/false }, prev: ustawienia sprzed wczytania }
 // =====================================================================
-const C_KPLANS = (TEST ? 'zztest_kuna_' : 'kuna_') + 'plans';
-const cadList = p => (p && p.cad) || [];
-const CAD_COLORS = ['#bee3f8', '#c6f6d5', '#fbd38d', '#e9d8fd', '#fed7e2', '#faf089', '#b2f5ea', '#fed7d7', '#e2e8f0', '#d6bcfa'];
-function cadPlanOf(e) {
-  const p = JSON.parse(e.data), h = e.holes || {};
+const cadList = p => (p && p.cad) || [];          // pliki wczytane starszą wersją (przycisk w nagłówku stoiska) — przenoszone do edytora przy pierwszym otwarciu
+const ufCad = () => (UF.d && UF.d.fp && UF.d.fp.cad) || null;
+function cadParse(c) {
+  const p = JSON.parse(c.data), h = c.holes || {};
   p.types.forEach(t => { if (typeof h[t.k] === 'boolean') t.hole = h[t.k]; });
   return p;
 }
-const cadSheet = e => ({ ...CP_SHEET, ...(e.sheet || {}) });
-const cadColor = (plan, k) => { const i = plan.types.findIndex(t => t.k === k); return i < 0 ? '#fff' : CAD_COLORS[i % CAD_COLORS.length]; };
-// miejsce na literę: punkt wewnątrz kształtu najdalej od boków
+let cadMemo = null;
+function ufCadPlan() {
+  const c = ufCad(); if (!c) return null;
+  const key = c.data + JSON.stringify(c.holes || {});
+  if (!cadMemo || cadMemo.key !== key) { let v = null; try { v = cadParse(c); } catch (e) { console.warn('rozrys z ZWCAD', e); } cadMemo = { key, v }; }
+  return cadMemo.v;
+}
+// miejsce na literę w polu o dowolnym kształcie: punkt wewnątrz najdalej od boków
 function cadLabelPt(p) {
   const b = cpBox(p);
   const dist = (x, y) => p.reduce((m, a, i) => { const c = p[(i + 1) % p.length], dx = c[0] - a[0], dy = c[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy || 1))); return Math.min(m, Math.hypot(x - a[0] - t * dx, y - a[1] - t * dy)); }, Infinity);
@@ -4473,144 +4423,133 @@ function cadLabelPt(p) {
   for (let i = 1; i < 12; i++) for (let j = 1; j < 12; j++) { const x = b.x0 + b.w * i / 12, y = b.y0 + b.h * j / 12; if (!cpInside([x, y], p)) continue; const d = dist(x, y); if (d > best.d * 1.15) best = { x, y, d }; }
   return best;
 }
-function cadSvg(plan) {
-  const W = plan.floor.w, H = plan.floor.h, base = Math.max(W, H) / 34, hole = new Set(plan.types.filter(t => t.hole).map(t => t.k));
-  const d = p => 'M' + p.map(q => q[0] + ' ' + (H - q[1])).join('L') + 'Z';
-  const cells = plan.floor.cells.map(c => `<path d="${d(c.p)}" fill="${hole.has(c.k) ? '#fff' : c.k ? cadColor(plan, c.k) : '#feb2b2'}" stroke="#2d3748" stroke-width="1" vector-effect="non-scaling-stroke"${hole.has(c.k) ? ' stroke-dasharray="4 3"' : ''}/>`).join('');
-  const labs = plan.floor.cells.map(c => { const l = cadLabelPt(c.p), s = Math.min(base, Math.max(l.d, 0) * 1.2); return s < base / 6 ? '' : `<text x="${l.x}" y="${H - l.y}" font-size="${Math.round(s)}" text-anchor="middle" dominant-baseline="central">${esc(c.k || '?')}</text>`; }).join('');
-  const out = plan.floor.outline.map(o => `<path d="${d(o)}" fill="none" stroke="#1a202c" stroke-width="2" vector-effect="non-scaling-stroke"/>`).join('');
-  return `<svg class="cad-svg" viewBox="${-base / 8} ${-base / 8} ${W + base / 4} ${H + base / 4}" preserveAspectRatio="xMidYMid meet" data-noi18n>${cells}${out}${labs}</svg>`;
-}
-function cadShapeSvg(plan, t) {
-  const b = cpBox(t.p), s = Math.max(b.w, b.h) || 1;
-  return `<svg viewBox="${-s * .03} ${-s * .03} ${b.w + s * .06} ${b.h + s * .06}" width="56" height="34" preserveAspectRatio="xMidYMid meet"><path d="M${t.p.map(q => q[0] + ' ' + (b.h - q[1])).join('L')}Z" fill="${t.hole ? '#fff' : cadColor(plan, t.k)}" stroke="#2d3748" stroke-width="1" vector-effect="non-scaling-stroke"${t.hole ? ' stroke-dasharray="3 2"' : ''}/></svg>`;
-}
-const cadSize = (w, h) => `${lenPL(Math.max(w, h))} × ${lenPL(Math.min(w, h))} ${UNIT()}`;
-const cadN = (v, d = 1) => v.toLocaleString('pl-PL', { maximumFractionDigits: d });
-function cadCard(e) {
-  let plan;
-  try { plan = cadPlanOf(e); } catch (err) { return `<div class="cad-card"><b>${esc(e.file || 'rozrys')}</b> — nie da się odczytać <button class="btn btn-sm btn-red" data-cdel="${esc(e.id)}">✕</button></div>`; }
-  const sh = cadSheet(e), T = cpTotals(plan, sh), ro = isViewer(), dis = ro ? 'disabled' : '';
-  const declared = plan.types.some(t => t.declared);
-  const warn = plan.warn.concat(T.over ? [`${T.over} elem. nie mieści się na płycie ${lenPL(sh.W)} × ${lenPL(sh.H)} ${UNIT()}${sh.grain ? ' przy tym usłojeniu' : ''}`] : []);
-  const num = (k, v) => `<input type="number" min="0" step="${unitStep()}" data-sheet="${k}" value="${fromMM(v)}" ${dis}>`;
-  const k = e.kuna;
-  return `<div class="cad-card" data-cid="${esc(e.id)}">
-    <div class="cad-h"><div class="grow"><b data-noi18n>${esc(plan.dwg || e.file)}</b><small data-noi18n>${[plan.title, plan.mater, `${userLabel(e.by)} · ${fmtDateTime(e.at)}`].filter(Boolean).map(esc).join(' · ')}</small></div>
-      ${ro ? '' : `<button class="btn btn-sm btn-red" data-cdel="${esc(e.id)}" title="Usuń rozrys ze stoiska">✕</button>`}</div>
-    ${warn.length ? `<div class="cad-warn"><b>Sprawdź rysunek:</b>${warn.map(w => `<div>⚠ ${esc(w)}</div>`).join('')}</div>` : declared ? '<div class="cad-ok">✓ Sztuki na podłodze zgadzają się z legendą</div>' : ''}
-    <div class="cad-floor">${cadSvg(plan)}<div class="cad-cap">Podłoga ${cadSize(plan.floor.w, plan.floor.h)} · ${cadN(T.floorM2, 2)} m²</div></div>
-    <table class="cad-t"><thead><tr><th>Litera</th><th>Kształt</th><th>Wymiar</th><th>Na podłodze</th><th>W legendzie</th><th>m² / szt.</th><th>Płyta do cięcia</th></tr></thead><tbody>
-    ${plan.types.map(t => `<tr class="${t.hole ? 'hole' : ''}"><td><b data-noi18n>${esc(t.k)}</b></td><td>${cadShapeSvg(plan, t)}</td><td>${cadSize(t.w, t.h)}${t.p.length > 4 ? '<small>z wycięciem / skosem</small>' : ''}</td><td><b>${t.qty}</b></td>
-      <td class="${t.declared && t.declared !== t.qty ? 'bad' : ''}">${t.declared ? 'x' + t.declared : '—'}</td><td>${cadN(t.area / 1e6, 2)}</td>
-      <td><label class="cad-chk"><input type="checkbox" data-hole="${esc(t.k)}" ${t.hole ? '' : 'checked'} ${dis}><span>${t.hole ? 'otwór' : 'tak'}</span></label></td></tr>`).join('')}
-    </tbody></table>
-    <div class="cad-sum">
-      <div><b>${T.parts}</b><span>elementy</span></div>
-      <div><b>${cadN(T.m2, 2)}</b><span>m² elementów</span></div>
-      <div><b>${cadN(T.edgeM)}</b><span>m okleiny (pełne obwody)</span></div>
-      <div class="hl"><b>~${T.sheets}</b><span>płyt surowych (szacunek)</span></div>
-    </div>
-    <div class="cad-set"><span>Płyta surowa</span>${num('W', sh.W)}<span>×</span>${num('H', sh.H)}<span data-noi18n>${UNIT()}</span><span>obrzynek</span>${num('trim', sh.trim)}<span>rzaz</span>${num('kerf', sh.kerf)}
-      <span>usłojenie</span><select data-grain ${dis}><option value="">bez znaczenia</option><option value="x" ${sh.grain === 'x' ? 'selected' : ''}>wzdłuż długości podłogi</option><option value="y" ${sh.grain === 'y' ? 'selected' : ''}>w poprzek podłogi</option></select></div>
-    <div class="cad-kuna">${k ? `<span class="cad-sent">✓ w planie KUNA od ${fmtDateTime(k.at)} (${esc(userLabel(k.by))})${k.stale ? ' — <b>rozrys zmieniony, zaktualizuj</b>' : ''}</span>` : ''}
-      <span class="grow"></span>${ro ? '' : `<label>Termin <input type="date" data-due value="${esc(e.due || '')}"></label>
-      ${k ? `<button class="btn btn-sm" data-kdel="${esc(e.id)}">Usuń z planu</button>` : ''}<button class="btn btn-solid" data-ksend="${esc(e.id)}">📤 ${k ? 'Zaktualizuj w KUNA' : 'Wyślij do planu KUNA'}</button>`}</div>
-  </div>`;
-}
-let cadModal = null;
-async function cadSave(list) {
-  S.project.cad = list;
-  await DB.update(C_PROJECTS, S.project.id, { cad: list });
-  renderProjectHeader(); cadRender();
-}
-const cadPatch = (id, patch) => cadSave(cadList(S.project).map(x => x.id === id ? { ...x, ...patch } : x));
-function cadRender() {
-  const box = cadModal && cadModal.el.querySelector('#cad-list'); if (!box || !S.project) return;
-  const list = cadList(S.project).slice().sort((a, b) => String(b.at).localeCompare(String(a.at)));
-  box.innerHTML = list.length ? list.map(cadCard).join('') : '<div class="hint">Na tym stoisku nie ma jeszcze rozrysu z ZWCAD.</div>';
-  const get = id => cadList(S.project).find(x => x.id === id);
-  box.querySelectorAll('.cad-card[data-cid]').forEach(card => {
-    const id = card.dataset.cid, stale = e => e.kuna ? { kuna: { ...e.kuna, stale: true } } : {};
-    card.querySelectorAll('[data-hole]').forEach(c => c.onchange = () => { const e = get(id); cadPatch(id, { holes: { ...(e.holes || {}), [c.dataset.hole]: !c.checked }, ...stale(e) }); });
-    card.querySelectorAll('[data-sheet]').forEach(i => i.onchange = () => {
-      const e = get(id), key = i.dataset.sheet, v = toMM(i.value);
-      if (v === '' || ((key === 'W' || key === 'H') && !(v >= 100))) { toast('Podaj poprawny wymiar płyty', 'error'); return cadRender(); }
-      cadPatch(id, { sheet: { ...cadSheet(e), [key]: v }, ...stale(e) });
-    });
-    const gr = card.querySelector('[data-grain]'); if (gr) gr.onchange = () => { const e = get(id); cadPatch(id, { sheet: { ...cadSheet(e), grain: gr.value }, ...stale(e) }); };
-    const due = card.querySelector('[data-due]'); if (due) due.onchange = () => { const e = get(id); cadPatch(id, { due: due.value, ...stale(e) }); };
+const cadIsRect = (p, b) => Math.abs(Math.abs(cpAreaS(p)) - b.w * b.h) <= b.w * b.h * 0.002;
+// formatka rozrysu = najczęstszy prostokąt wśród pól do cięcia (przy remisie większy)
+function cadBoard(plan) {
+  const hole = new Set(plan.types.filter(t => t.hole).map(t => t.k)), m = new Map();
+  plan.floor.cells.forEach(c => {
+    if (!c.k || hole.has(c.k)) return;
+    const b = cpBox(c.p); if (!cadIsRect(c.p, b)) return;
+    const l = Math.round(Math.max(b.w, b.h)), s = Math.round(Math.min(b.w, b.h)), k = l + 'x' + s, r = m.get(k) || { l, s, n: 0 }; r.n++; m.set(k, r);
   });
-  box.querySelectorAll('[data-ksend]').forEach(b => b.onclick = () => cadToKuna(b.dataset.ksend));
-  box.querySelectorAll('[data-kdel]').forEach(b => b.onclick = async () => {
-    const e = get(b.dataset.kdel); if (!e) return;
-    try { await cadKunaDrop(e); await cadPatch(e.id, { kuna: null }); addLog(S.project.id, `Rozrys ${e.file}: usunięty z planu KUNA`); toast('Usunięto z planu KUNA', 'success'); }
-    catch (err) { toast('Nie udało się: ' + err.message, 'error', 6000); }
-  });
-  box.querySelectorAll('[data-cdel]').forEach(b => b.onclick = async () => {
-    const e = get(b.dataset.cdel); if (!e) return;
-    if (!await confirmBox(`Usunąć rozrys <b>${esc(e.file)}</b> ze stoiska?${e.kuna ? ' Zniknie też z planu KUNA.' : ''}`, 'Usuń')) return;
-    try { if (e.kuna) await cadKunaDrop(e); await cadSave(cadList(S.project).filter(x => x.id !== e.id)); addLog(S.project.id, `Usunięto rozrys z ZWCAD: ${e.file}`); }
-    catch (err) { toast('Nie udało się: ' + err.message, 'error', 6000); }
-  });
+  const best = [...m.values()].sort((a, b) => b.n - a.n || b.l * b.s - a.l * a.s)[0];
+  return best ? [best.l, best.s] : UF_FPB_STD.slice();
 }
-const cadPlanId = e => S.project.id + '_' + e.id;
-const cadKunaDrop = e => DB.set(C_KPLANS, cadPlanId(e), { status: 'removed', removedAt: nowIso(), removedBy: S.me.id }, true);
-// słowa, po których KUNA podpowie, że pliki rozkroju do tego planu już przyszły
-const cadKeys = (...names) => [...new Set(names.join(' ').toLowerCase().split(/[^a-z0-9ąćęłńóśźż]+/).filter(w => w.length >= 4 && !/^(\d+|stoisko|stand|podloga|pogloga|podłoga|rozrys|targi|expo|test)$/.test(w)))].slice(0, 8);
-async function cadToKuna(id) {
-  const e = cadList(S.project).find(x => x.id === id); if (!e) return;
-  const plan = cadPlanOf(e), sh = cadSheet(e), T = cpTotals(plan, sh);
-  if (!T.parts) return toast('W tym rozrysie nie ma żadnej płyty do cięcia', 'error');
-  if (plan.warn.length && !await confirmBox(`Rozrys ma uwagi (${plan.warn.length}):<br>${plan.warn.map(w => '⚠ ' + esc(w)).join('<br>')}<br><br>Wysłać do planu KUNA mimo to?`, 'Wyślij mimo to', false)) return;
-  const at = nowIso(), doc = {
-    status: 'plan', pid: S.project.id, cadId: e.id, booth: S.project.name || '', dwg: plan.dwg || e.file, title: `${S.project.name || plan.dwg} — podłoga`,
-    mater: plan.mater, thick: plan.thick || 0, parts: T.parts, sheets: T.sheets, m2: Math.round(T.m2 * 100) / 100, floorM2: Math.round(T.floorM2 * 100) / 100, edgeM: Math.round(T.edgeM * 10) / 10,
-    sheetW: sh.W, sheetH: sh.H, due: e.due || '', note: plan.title || '', warns: plan.warn.length,
-    types: plan.types.map(t => ({ k: t.k, w: t.w, h: t.h, qty: t.qty, hole: !!t.hole, shape: t.p.length > 4 })),
-    keys: cadKeys(S.project.name || '', plan.dwg || ''), by: S.me.id, createdAt: (e.kuna && e.kuna.at) || at, updatedAt: at,
-  };
+// pola z rysunku → taki sam rozrys, jaki liczy INDEX (całe formatki, kawałki do cięcia i ich ułożenie w formatkach)
+let cadFpMemo = null;
+function ufFloorPlanCad(plan) {
+  const [BL, BS] = ufFpb(), grain = ufFpGrain(), key = BL + 'x' + BS + '|' + grain;
+  if (cadFpMemo && cadFpMemo.plan === plan && cadFpMemo.key === key) return cadFpMemo.v;
+  const H = plan.floor.h, holeK = new Set(plan.types.filter(t => t.hole).map(t => t.k)), cells = [], holes = [], blank = [];
+  const bw = grain === 'v' ? BS : BL, bh = grain === 'v' ? BL : BS;
+  plan.floor.cells.forEach(c => {
+    const pts = c.p.map(q => [q[0], cpR(H - q[1])]), b = cpBox(pts), rect = cadIsRect(pts, b);          // rysunek ma oś y w górę, edytor w dół
+    const t = { x: cpR(b.x0), y: cpR(b.y0), w: cpR(b.w), h: cpR(b.h), k: c.k };
+    if (!rect) { t.area = Math.abs(cpAreaS(pts)); t.poly = pts.map(q => [cpR(q[0] - b.x0), cpR(q[1] - b.y0)]); const l = cadLabelPt(t.poly); t.lp = [l.x, l.y]; }
+    if (!c.k) blank.push(t); else if (holeK.has(c.k)) holes.push(t);
+    else { t.std = rect && Math.abs(Math.max(t.w, t.h) - BL) <= 2 && Math.abs(Math.min(t.w, t.h) - BS) <= 2; cells.push(t); }
+  });
+  // „całe formatki” = pola w rozmiarze formatki oznaczone najczęstszą literą
+  const n = {}; cells.forEach(p => { if (p.std) n[p.k] = (n[p.k] || 0) + 1; });
+  const fullK = Object.keys(n).sort((a, b) => n[b] - n[a] || a.localeCompare(b, 'pl', { numeric: true }))[0] || '';
+  const full = cells.filter(p => p.std && p.k === fullK), pieces = cells.filter(p => !(p.std && p.k === fullK));
+  const isOver = p => grain ? p.w > bw + 2 || p.h > bh + 2 : Math.max(p.w, p.h) > BL + 2 || Math.min(p.w, p.h) > BS + 2;
+  const fitI = pieces.map((_, i) => i).filter(i => !isOver(pieces[i])), over = pieces.filter(isOver);
+  const pk = ufFpPack(fitI.map(i => pieces[i]), bw, bh, !grain);
+  pk.boards.forEach(b => b.pieces.forEach(p => { p.i = fitI[p.i]; }));
+  over.forEach(p => pk.boards.push({ free: [], pieces: [{ ...p, i: pieces.indexOf(p), pw: p.w, ph: p.h }] }));          // większe niż formatka: nic się z nimi nie łączy
+  pk.boards.forEach((b, bi) => b.pieces.forEach(p => { p.b = bi; pieces[p.i].b = bi; }));
+  const warn = plan.warn.slice(), names = a => [...new Set(a.map(p => p.k))].join(', ');
+  if (over.length) warn.push(`${over.length} elem. (${names(over)}) nie mieści się w formatce ${lenPL(BL)} × ${lenPL(BS)} ${UNIT()}${grain ? ' przy tym usłojeniu' : ''} — każdy policzony jako osobna formatka`);
+  const turned = grain ? full.filter(p => Math.abs(p.w - bw) > 2) : [];
+  if (turned.length) warn.push(`${turned.length} całych formatek leży w rysunku w poprzek wybranego usłojenia`);
+  const total = full.length + pk.boards.length, cuts = pk.cuts + pieces.reduce((a, p) => a + (p.poly ? Math.max(0, p.poly.length - 4) : 0), 0), area = [...full, ...pieces].reduce((a, p) => a + ufFpArea(p), 0);
+  const v = { full, pieces, boards: pk.boards, cuts, total, bw, bh, grain, norot: !!grain, waste: total * BL * BS - area, cad: true, fullK: fullK || 'A', holes, blank, warn, area };
+  cadFpMemo = { plan, key, v }; return v;
+}
+// obrys z rysunku → własny kształt podłogi (tylko gdy ma kąty proste i nie jest zwykłym prostokątem)
+function cadPoly(plan) {
+  if (plan.floor.outline.length !== 1) return null;
+  const H = plan.floor.h, p = plan.floor.outline[0].map(q => [Math.round(q[0]), Math.round(H - q[1])]);
+  p.forEach((a, i) => { const b = p[(i + 1) % p.length]; if (Math.abs(a[0] - b[0]) <= 2) b[0] = a[0]; else if (Math.abs(a[1] - b[1]) <= 2) b[1] = a[1]; });
+  if (!p.every((a, i) => { const b = p[(i + 1) % p.length]; return a[0] === b[0] || a[1] === b[1]; })) return null;
+  return p.length > 4 ? p.flat() : null;
+}
+// wstawia rozrys jako podłogę otwartego edytora; wymiar stoiska bierze z rysunku
+function ufCadApply(c) {
+  let plan; try { plan = cadParse(c); } catch (e) { console.warn('rozrys z ZWCAD', e); return false; }
+  const prevFp = UF.d.fp || {}, old = prevFp.cad;
+  const cad = { file: c.file, at: c.at, by: c.by, data: c.data, holes: c.holes || {}, prev: old ? old.prev : { size: prevFp.size || null, fpoly: UF.d.fpoly || null, fpa: UF.d.fpa || null, L: UF.d.stand.L, D: UF.d.stand.D } };
+  const size = cadBoard(plan), fp = { ...prevFp, on: true, cad };
+  if (size[0] === UF_FPB_STD[0] && size[1] === UF_FPB_STD[1]) delete fp.size; else fp.size = size;
+  ufPush(); UF.d.fp = fp; UF.d.cadMig = 1;
+  UF.d.stand.L = plan.floor.w; UF.d.stand.D = plan.floor.h;
+  const poly = cadPoly(plan); if (poly) UF.d.fpoly = poly; else delete UF.d.fpoly;
+  delete UF.d.fpa; UF.fdOn = false; UF.fdPts = []; UF.vw = null; ufFpMemo = null; ufFpMemoP = null;
+  const det = document.querySelector('#uf-side details[data-k="fplan"]'); if (det) det.open = true;
+  ufChanged(); return true;
+}
+async function ufCadRemove() {
+  const c = ufCad(); if (!c) return;
+  if (!await confirmBox(`Usunąć rozrys z ZWCAD <b>${esc(c.file)}</b> i wrócić do rozrysu liczonego przez INDEX?`, 'Usuń')) return;
+  const pv = c.prev || {}, fp = { ...UF.d.fp }; ufPush(); delete fp.cad;
+  if (pv.size) fp.size = pv.size; else delete fp.size;
+  UF.d.fp = fp; UF.d.cadMig = 1;
+  if (pv.fpoly) UF.d.fpoly = pv.fpoly; else delete UF.d.fpoly;
+  if (pv.fpa) UF.d.fpa = pv.fpa; else delete UF.d.fpa;
+  if (pv.L && !UF.d.pieces.length) { UF.d.stand.L = pv.L; UF.d.stand.D = pv.D; }          // z ułożonymi ściankami wymiar stoiska zostaje
+  UF.vw = null; ufFpMemo = null; ufFpMemoP = null; ufChanged();
+  addLog(UF.pid, `Usunięto rozrys z ZWCAD: ${c.file}`);
+}
+async function ufCadImport(files) {
+  const f = [...files].find(x => /\.indexpod$/i.test(x.name));
+  if (!f) { toast('Wybierz plik .indexpod (polecenie DOINDEX w ZWCAD)', 'error', 5000); return false; }
+  if (!UF.open) await openUltraFrame();
+  if (!UF.open) return false;
+  const pid = UF.pid;
   try {
-    await DB.set(C_KPLANS, cadPlanId(e), doc);
-    await cadPatch(id, { kuna: { at: doc.createdAt, by: S.me.id } });
-    addLog(S.project.id, `Rozrys ${e.file} wysłany do planu KUNA: ${T.parts} elem., ~${T.sheets} płyt`);
-    toast(`W planie KUNA: ${T.parts} elementów, ~${T.sheets} płyt`, 'success');
-  } catch (err) { toast('Nie udało się wysłać do KUNA: ' + err.message, 'error', 7000); }
+    const plan = cpAnalyze(cpParse(cpDecode(await f.arrayBuffer())));
+    if (!UF.open || UF.pid !== pid) return false;
+    const name = plan.dwg || f.name.replace(/\.indexpod$/i, ''), old = ufCad();
+    ufCadApply({ file: name, at: nowIso(), by: S.me.id, data: JSON.stringify(plan), holes: old && old.file === name ? old.holes : {} });
+    addLog(pid, `ZWCad-IN: wczytano rozrys podłogi ${name}`);
+    const warn = ufFloorPlan().warn.length;
+    toast(`Podłoga z ZWCAD: ${name} · ${lenPL(plan.floor.w)} × ${lenPL(plan.floor.h)} ${UNIT()}${warn ? ` — są uwagi do sprawdzenia (${warn}), panel „Rozrys podłogi”` : ' — formatki policzy przycisk Produkcja'}`, warn ? '' : 'success', 7000);
+    return true;
+  } catch (err) { console.warn(err); toast(`Nie udało się wczytać ${f.name}: ${err.message}`, 'error', 7000); return false; }
 }
-async function cadImport(files) {
-  if (!S.project || isViewer()) return;
-  const pid = S.project.id;
-  for (const f of files) {
-    try {
-      const plan = cpAnalyze(cpParse(cpDecode(await f.arrayBuffer())));
-      if (!S.project || S.project.id !== pid) return;
-      const name = plan.dwg || f.name.replace(/\.indexpod$/i, ''), list = cadList(S.project), old = list.find(x => x.file === name);
-      const entry = { ...(old || { id: uid(), sheet: null, holes: {}, due: '', kuna: null }), file: name, at: nowIso(), by: S.me.id, data: JSON.stringify(plan) };
-      if (old && old.kuna) entry.kuna = { ...old.kuna, stale: true };
-      await cadSave(old ? list.map(x => x.id === old.id ? entry : x) : [...list, entry]);
-      addLog(pid, `${old ? 'Zaktualizowano' : 'Wczytano'} rozrys z ZWCAD: ${name}`);
-      toast(plan.warn.length ? `Wczytano ${name} — są uwagi do sprawdzenia (${plan.warn.length})` : `Wczytano ${name}`, plan.warn.length ? '' : 'success', 5000);
-    } catch (err) { console.warn(err); toast(`Nie udało się wczytać ${f.name}: ${err.message}`, 'error', 7000); }
-  }
+function openZwcadDialog() {
+  if (!UF.open) return;
+  const m = openModal({ title: 'ZWCad-IN — podłoga z ZWCAD',
+    body: `<div class="fl-drop" id="cad-drop"><div class="cad-how">W ZWCAD: raz wczytaj <b data-noi18n>DOINDEX.lsp</b> (APPLOAD), potem wpisz <b data-noi18n>DOINDEX</b>, zaznacz cały rozrys i Enter. Powstały plik <b data-noi18n>.indexpod</b> wybierz przyciskiem na dole albo upuść tutaj. Rozrys stanie się podłogą w edytorze, a formatki, cięcie, okleinę i płyty policzy przycisk <b>Produkcja</b>.<br><br><a href="DOINDEX.lsp" download="DOINDEX.lsp">⬇ Pobierz DOINDEX.lsp</a></div></div>`,
+    footer: '<input type="file" id="cad-in" accept=".indexpod" class="hidden"><button class="btn" data-c>Zamknij</button><button class="btn btn-solid" id="cad-add">Wczytaj plik .indexpod</button>' });
+  const fi = m.el.querySelector('#cad-in'), box = m.el.querySelector('#cad-drop'), go = async list => { m.close(); await ufCadImport(list); };
+  m.el.querySelector('[data-c]').onclick = () => m.close();
+  m.el.querySelector('#cad-add').onclick = () => fi.click();
+  fi.onchange = () => { if (fi.files.length) go([...fi.files]); };
+  box.addEventListener('dragover', e => { if (hasFiles(e)) { e.preventDefault(); e.stopPropagation(); box.classList.add('drag'); } });
+  box.addEventListener('dragleave', () => box.classList.remove('drag'));
+  box.addEventListener('drop', e => { box.classList.remove('drag'); if (!hasFiles(e)) return; e.preventDefault(); e.stopPropagation(); go([...e.dataTransfer.files]); });
 }
-function openCadDialog() {
-  if (!S.project) return;
-  if (cadModal && cadModal.el.isConnected) return cadRender();
-  const ro = isViewer();
-  cadModal = openModal({ title: '📐 Rozrys podłogi z ZWCAD', wide: true,
-    body: `<div class="fl-drop" id="cad-drop">${ro ? '' : `<div class="cad-how">W ZWCAD: raz wczytaj <b data-noi18n>DOINDEX.lsp</b> (APPLOAD), potem wpisz <b data-noi18n>DOINDEX</b>, zaznacz cały rozrys i Enter. Powstały plik <b data-noi18n>.indexpod</b> upuść tutaj albo na stoisko. <a href="DOINDEX.lsp" download="DOINDEX.lsp">⬇ Pobierz DOINDEX.lsp</a></div>`}<div id="cad-list"></div></div>`,
-    footer: `${ro ? '' : '<input type="file" id="cad-in" accept=".indexpod" multiple class="hidden"><button class="btn" id="cad-add">+ Wczytaj plik .indexpod</button>'}<button class="btn btn-solid" data-c>Zamknij</button>`,
-    onClose: () => { cadModal = null; } });
-  cadModal.el.querySelector('[data-c]').onclick = () => cadModal.close();
-  if (!ro) {
-    const fi = $('cad-in'), box = $('cad-drop');
-    fi.onchange = () => { const l = [...fi.files]; fi.value = ''; if (l.length) cadImport(l); };
-    $('cad-add').onclick = () => fi.click();
-    box.addEventListener('dragover', e => { if (hasFiles(e)) { e.preventDefault(); e.stopPropagation(); box.classList.add('drag'); } });
-    box.addEventListener('dragleave', () => box.classList.remove('drag'));
-    box.addEventListener('drop', e => { box.classList.remove('drag'); if (!hasFiles(e)) return; e.preventDefault(); e.stopPropagation(); cadImport([...e.dataTransfer.files]); });
+// panel „Rozrys podłogi”: skąd rozrys, uwagi do rysunku, które litery są otworami, usunięcie
+function ufCadSync() {
+  const box = $('uf-fp-cad'); if (!box) return;
+  const c = ufCad(), plan = c && ufCadPlan();
+  ['uf-fp-dir', 'uf-fp-corner', 'uf-fp-al'].forEach(id => $(id).closest('label').classList.toggle('hidden', !!plan));
+  $('uf-fdraw').classList.toggle('hidden', !!plan); $('uf-fpoly-reset').classList.toggle('hidden', !!plan);
+  box.classList.toggle('hidden', !c);
+  let h = '';
+  if (c) {
+    const fp = plan && ufFloorPlan();
+    h = `<div><b>Rozrys z ZWCAD:</b> <span data-noi18n>${esc(c.file)}${plan && plan.mater ? ' · ' + esc(plan.mater) : ''}</span></div>`
+      + (!plan ? '<div class="cad-w">Nie da się odczytać zapisanego rozrysu.</div>' : (fp.warn.length ? `<div class="cad-w"><b>Sprawdź rysunek:</b>${fp.warn.map(w => `<div>⚠ ${esc(w)}</div>`).join('')}</div>` : '')
+        + `<div class="cad-holes"><span>Otwory (nie cięte):</span>${plan.types.map(t => `<label><input type="checkbox" data-ch="${esc(t.k)}" ${t.hole ? 'checked' : ''}> <b data-noi18n>${esc(t.k)}</b></label>`).join('')}</div>`)
+      + '<button type="button" class="btn btn-sm" data-cadx>✕ Usuń rozrys z ZWCAD</button>';
   }
-  cadRender();
+  if (box.dataset.h === h) return;
+  box.dataset.h = h; box.innerHTML = h;
+  box.querySelectorAll('[data-ch]').forEach(i => i.onchange = () => { const cur = ufCad(); ufPush(); UF.d.fp = { ...UF.d.fp, cad: { ...cur, holes: { ...(cur.holes || {}), [i.dataset.ch]: i.checked } } }; ufChanged(); });
+  const x = box.querySelector('[data-cadx]'); if (x) x.onclick = ufCadRemove;
 }
 
 // =====================================================================
@@ -4751,7 +4690,7 @@ $('pane-top').addEventListener('drop', e => {
   if (!hasFiles(e) || isViewer()) return;
   e.preventDefault();
   const all = [...e.dataTransfer.files], cad = all.filter(f => /\.indexpod$/i.test(f.name)), rest = all.filter(f => !cad.includes(f));
-  if (cad.length) { openCadDialog(); cadImport(cad); }
+  if (cad.length) ufCadImport(cad);          // rozrys z ZWCAD → podłoga w Ultra Frame
   if (rest.length) addPhotoFiles(rest);
 });
 
@@ -9339,6 +9278,7 @@ function ufFpPack(pieces, bw, bh, rot) {        // pakowanie kawałków w płyty
 }
 let ufFpMemo = null;
 function ufFloorPlan(L, D, dir) {
+  { const cp = ufCadPlan(); if (cp) return ufFloorPlanCad(cp); }          // podłoga wczytana z ZWCAD (ZWCad-IN)
   if (!ufPoly()) return ufFloorPlanRect(L, D, dir);
   const g0 = ufFpGrain(), fl = ufFpFlip(), key = 'P' + ufFpb().join('x') + '|' + UF.d.fpoly.join(',') + '|' + (dir || '') + '|' + g0 + '|' + (ufFpAlign() ? 'n' : '') + '|' + (fl.x ? 'x' : '') + (fl.y ? 'y' : '');
   if (ufFpMemoP && ufFpMemoP.key === key) return ufFpMemoP.v;
@@ -9504,7 +9444,7 @@ function ufFloorRects() {
   }
   return rects;
 }
-const ufFloorArea = () => ufFloorRects().reduce((a, r) => a + r.w * r.h, 0);
+const ufFloorArea = () => { const cp = ufCadPlan(); return cp ? cp.floor.area : ufFloorRects().reduce((a, r) => a + r.w * r.h, 0); };
 // rysowanie podłogi: kliknięcia (skok 5 cm, kąty proste), zamknięcie pierwszym punktem / Enter, Backspace cofa, Esc anuluje
 function ufFdToggle() {
   UF.fdOn = !UF.fdOn; UF.fdPts = []; UF.fdMouse = null;
@@ -9563,13 +9503,13 @@ const UF_GRAIN_TXT = { h: 'usłojenie poziome (horyzontalne)', v: 'usłojenie pi
 function ufFpText(fp) {
   if (!fp.total) return '';
   const cutB = fp.boards.length;
-  return `${ufFpTh() ? `grubość podłogi <b>${lenPL(ufFpTh())} ${UNIT()}</b> · ` : ''}<b>${fp.total}</b> formatek ${lenPL(ufFpb()[0])} × ${lenPL(ufFpb()[1])} ${UNIT()} (${ufSheets(fp) ? `z <b>${ufSheets(fp)}</b> płyt ${ufSheetTxt()}` : `większe niż płyta ${ufSheetTxt()}`}): ${fp.full.length} całych + ${cutB} do pocięcia · cięć: <b>${fp.cuts}</b> · odpad ${numPL(Math.max(0, fp.waste) / 1e6)} m²${fp.grain ? ' · ' + UF_GRAIN_TXT[fp.grain] + ' — płyt nie obracam' : fp.norot ? ' · wszystko w jednej linii (bez obracania)' : ''}`;
+  return `${fp.cad ? '<b>rozrys z ZWCAD</b> · ' : ''}${ufFpTh() ? `grubość podłogi <b>${lenPL(ufFpTh())} ${UNIT()}</b> · ` : ''}<b>${fp.total}</b> formatek ${lenPL(ufFpb()[0])} × ${lenPL(ufFpb()[1])} ${UNIT()} (${ufSheets(fp) ? `z <b>${ufSheets(fp)}</b> płyt ${ufSheetTxt()}` : `większe niż płyta ${ufSheetTxt()}`}): ${fp.full.length} całych + ${cutB} do pocięcia · cięć: <b>${fp.cuts}</b> · odpad ${numPL(Math.max(0, fp.waste) / 1e6)} m²${fp.grain ? ' · ' + UF_GRAIN_TXT[fp.grain] + ' — płyt nie obracam' : fp.norot ? ' · wszystko w jednej linii (bez obracania)' : ''}`;
 }
 // kolor kawałka zależy od jego wymiaru (ten sam wymiar = ten sam kolor); z usłojeniem kawałek 400 × 900 ≠ 900 × 400
 function ufFpKinds(fp, grain) {
-  const ex = grain || fp.norot, dk = p => p.poly ? 'S' + p.poly.map(q => Math.round(q[0]) + ',' + Math.round(q[1])).join(';') : ex ? Math.round(p.w) + 'x' + Math.round(p.h) : Math.round(Math.max(p.w, p.h)) + 'x' + Math.round(Math.min(p.w, p.h)), kinds = [];
-  fp.pieces.slice().sort((a, b) => ufFpArea(b) - ufFpArea(a)).forEach(p => { const k = dk(p); if (!kinds.includes(k)) kinds.push(k); });
-  const off = fp.full.length ? 2 : 1, letter = p => { const i = kinds.indexOf(dk(p)); return i < 0 ? '' : letterOf(i + off); };          // A = całe płyty, kolejne litery = kolejne wymiary kawałków
+  const ex = grain || fp.norot, size = p => p.poly ? 'S' + p.poly.map(q => Math.round(q[0]) + ',' + Math.round(q[1])).join(';') : ex ? Math.round(p.w) + 'x' + Math.round(p.h) : Math.round(Math.max(p.w, p.h)) + 'x' + Math.round(Math.min(p.w, p.h)), dk = p => (fp.cad ? p.k + '|' : '') + size(p), kinds = [];
+  fp.pieces.slice().sort((a, b) => (fp.cad ? a.k.localeCompare(b.k, 'pl', { numeric: true }) : 0) || ufFpArea(b) - ufFpArea(a)).forEach(p => { const k = dk(p); if (!kinds.includes(k)) kinds.push(k); });
+  const off = fp.full.length ? 2 : 1, letter = p => { if (fp.cad) return p.k; const i = kinds.indexOf(dk(p)); return i < 0 ? '' : letterOf(i + off); };          // A = całe płyty, kolejne litery = kolejne wymiary kawałków (rozrys z ZWCAD: litery z rysunku)
   return { dk, kinds, letter, hue: [28, 205, 130, 285, 340, 55, 175] };
 }
 const ufFpDimTxt = (w, h, grain) => grain === 'v' ? `${lenPL(h)} × ${lenPL(w)}` : `${lenPL(w)} × ${lenPL(h)}`;     // wzdłuż usłojenia × w poprzek
@@ -9604,7 +9544,11 @@ function ufFpPaint(g, X, Y, s, st, F, o) {
     ufFpPath(g, X, Y, s, p); g.strokeStyle = `hsla(${hu},70%,38%,.9)`; g.setLineDash([5, 3]); g.stroke(); g.setLineDash([]);
     if (p.w * s > 14 && p.h * s > 14) { g.fillStyle = `hsl(${hu},70%,26%)`; g.font = `700 ${fs}px ${F}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(kk.letter(p), X(p.x + lp[0]), Y(p.y + lp[1])); }
   });
-  if (s * ufFpb()[1] > 14) { g.fillStyle = 'rgba(120,90,50,.75)'; g.font = `700 ${fs}px ${F}`; g.textAlign = 'center'; g.textBaseline = 'middle'; fp.full.forEach(t => { g.fillText('A', X(t.x + t.w / 2), Y(t.y + t.h / 2)); }); }
+  if (s * ufFpb()[1] > 14) { g.fillStyle = 'rgba(120,90,50,.75)'; g.font = `700 ${fs}px ${F}`; g.textAlign = 'center'; g.textBaseline = 'middle'; fp.full.forEach(t => { g.fillText(fp.fullK || 'A', X(t.x + t.w / 2), Y(t.y + t.h / 2)); }); }
+  [[fp.holes, '#fff', '#4a5568'], [fp.blank, '#fed7d7', '#c53030']].forEach(([list, fill, line]) => (list || []).forEach(p => {          // rozrys z ZWCAD: otwory i pola bez litery
+    const lp = p.lp || [p.w / 2, p.h / 2]; ufFpPath(g, X, Y, s, p); g.fillStyle = fill; g.fill(); g.strokeStyle = line; g.setLineDash([3, 3]); g.stroke(); g.setLineDash([]);
+    if (p.w * s > 14 && p.h * s > 14) { g.fillStyle = line; g.font = `700 ${fs}px ${F}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(p.k || '?', X(p.x + lp[0]), Y(p.y + lp[1])); }
+  }));
   g.restore();
   return { fp, grain, kinds, dk, hue };
 }
@@ -9630,7 +9574,7 @@ function ufRenderTop(W) {
   // legenda: ile czego wyciąć
   let y = yL; g.textAlign = 'left'; g.textBaseline = 'middle'; g.font = `500 26px ${F}`;
   const item = (fill, stroke, txt, p) => { g.beginPath(); if (p && p.poly) { p.poly.forEach(([px, py], i) => i ? g.lineTo(M + px / p.w * 44, y - 14 + py / p.h * 28) : g.moveTo(M + px / p.w * 44, y - 14 + py / p.h * 28)); g.closePath(); } else g.rect(M, y - 14, 44, 28); g.fillStyle = fill; g.fill(); g.strokeStyle = stroke; g.lineWidth = 1.5; g.stroke(); g.fillStyle = '#1a202c'; g.fillText(txt, M + 62, y); y += 40; };
-  if (fp.full.length) item('rgba(222,190,140,.45)', 'rgba(160,120,70,.9)', `A — ${ufFpDimTxt(...ufFpb(), '')} — całe płyty: ${fp.full.length} szt.`);
+  if (fp.full.length) item('rgba(222,190,140,.45)', 'rgba(160,120,70,.9)', `${fp.fullK || 'A'} — ${ufFpDimTxt(...ufFpb(), '')} — całe płyty: ${fp.full.length} szt.`);
   kk.kinds.forEach(k => { const r = cnt.get(k), hu = kk.hue[kk.kinds.indexOf(k) % kk.hue.length]; item(`hsla(${hu},85%,58%,.45)`, `hsla(${hu},70%,38%,.9)`, `${kk.letter(r.p)} — ${ufFpDimTxt(r.w, r.h, grain)}${r.p.poly ? ' (' + ufFpNotch(r.p, grain) + ')' : ''} — kawałki: ${r.n} szt.`, r.p); });
   cv.ufNS = geo.parts.filter(q => q.run && !ufStdPiece(q.op, q.run)).map(q => ({ p: [[q.x0, q.y0], [q.x1, q.y0], [q.x1, q.y1], [q.x0, q.y1]].flatMap(([x, y]) => [Math.round(X(x) / W * 1e4) / 1e4, Math.round(Y(y) / H * 1e4) / 1e4]) }));
   const edge = [...fp.full, ...fp.pieces].reduce((a, t) => a + ufFpPer(t), 0);
@@ -9641,7 +9585,7 @@ function ufRenderTop(W) {
 function ufFpLegend(fp) {          // legenda liter formatek: kolorowy znaczek, litera, wymiar, ilość
   const grain = fp.grain, kk = ufFpKinds(fp, grain), cnt = new Map(); fp.pieces.forEach(p => { const k = kk.dk(p), r = cnt.get(k) || { n: 0, w: p.w, h: p.h, p }; r.n++; cnt.set(k, r); });
   const chip = (bg, bd, l, txt) => `<span style="display:inline-flex;align-items:center;gap:4px;margin:2px 8px 0 0;white-space:nowrap"><i style="display:inline-block;width:12px;height:12px;background:${bg};border:1px solid ${bd}"></i><b>${l}</b> ${txt}</span>`;
-  let h = fp.full.length ? chip('rgba(222,190,140,.55)', 'rgba(160,120,70,.9)', 'A', `${ufFpDimTxt(...ufFpb(), '')} × ${fp.full.length}`) : '';
+  let h = fp.full.length ? chip('rgba(222,190,140,.55)', 'rgba(160,120,70,.9)', fp.fullK || 'A', `${ufFpDimTxt(...ufFpb(), '')} × ${fp.full.length}`) : '';
   kk.kinds.forEach((k, i) => { const r = cnt.get(k), hu = kk.hue[i % kk.hue.length]; h += chip(`hsla(${hu},85%,58%,.5)`, `hsla(${hu},70%,38%,.9)`, kk.letter(r.p), `${ufFpDimTxt(r.w, r.h, grain)}${r.p.poly ? ' (' + ufFpNotch(r.p, grain) + ')' : ''} × ${r.n}`); });
   return h ? `<div style="margin-top:5px;line-height:1.5">${h}</div>` : '';
 }
@@ -9650,6 +9594,7 @@ const ufSnapOn = () => { if (UF.snapOff === undefined) { try { UF.snapOff = loca
 const ufStandM = () => !!(S.me && S.me.id === 'kg' && !S.tour);
 function ufSyncBar() {
   const d = UF.d, st = d.stand; if (!$('uf-h')) return;
+  ufCadSync();
   $('uf-snap').classList.toggle('on', ufSnapOn()); $('uf-snap').classList.toggle('off', !ufSnapOn()); $('uf-snap').title = ufSnapOn() ? 'Przyciąganie: WŁĄCZONE — klocek przyciąga się do końców i boków innych ścianek, krawędzi stoiska i siatki 5 cm. Kliknij, aby wyłączyć (klocki ustawiają się swobodnie, co 1 cm)' : 'Przyciąganie: WYŁĄCZONE — klocki ustawiają się swobodnie (co 1 cm). Kliknij, aby włączyć';
   $('uf-meas').classList.toggle('on', !!UF.measOn); $('uf-measm').classList.toggle('hidden', !UF.measOn); $('uf-measm').textContent = UF.measMode === 'o' ? '↔ poziom/pion' : '↗ po skosie';
   $('uf-tech').classList.remove('hidden');          // Rys-tech: K-Frame i EasyFrame
@@ -11438,7 +11383,7 @@ function ufProduction() {
   geo.faces.forEach(fc => { if (fc.run.mounts[ufPlOf(fc.run, fc.inn)] === 'lightbox') add(9, `ramka lightbox 6 cm ${ufLen(fc.b - fc.a)} × ${ufLen(fc.h)}`, 'pasek LED po obwodzie wewnętrznym', 'plain'); });
   { // podłoga: formatki — całe, pocięte (z wzorem cięcia) i podsumowanie
     const fp = ufFloorPlan(d.stand.L, d.stand.D, ufFpDir()), [BL, BS] = ufFpb(), bn = `płyta ${ufLen(BL)} × ${ufLen(BS)}`, kk = ufFpKinds(fp, fp.grain), gr = fp.grain, grTxt = gr ? ` · ${UF_GRAIN_TXT[gr]}, płyt nie obracano` : '', pd = p => gr === 'v' ? [p.ph, p.pw] : gr === 'h' ? [p.pw, p.ph] : [Math.max(p.pw, p.ph), Math.min(p.pw, p.ph)];
-    if (fp.full.length) add(6, `A · ${bn} — cała`, 'bez cięcia', 'plain', fp.full.length);
+    if (fp.full.length) add(6, `${fp.fullK || 'A'} · ${bn} — cała`, 'bez cięcia', 'plain', fp.full.length);
     const pat = new Map();
     fp.boards.forEach(b => { const ps = b.pieces.slice().sort((x, y) => y.pw * y.ph - x.pw * x.ph).map(p => `${kk.letter(p)}: ${ufLen(pd(p)[0])} × ${ufLen(pd(p)[1])}${p.poly ? ' (' + ufFpNotch(p, gr) + ')' : ''}`).join(' + '), k = ps + '|' + b.pieces.length; const r = pat.get(k) || { ps, n: 0, cnt: b.pieces.length }; r.n++; pat.set(k, r); });
     pat.forEach(r => add(6, 'Do pocięcia', `kawałki: ${r.ps}${r.n > 1 ? ' (taki układ na ' + r.n + ' płytach)' : ''}`, 'plain', r.n * r.cnt));      // po prawej liczba kawałków, nie płyt
@@ -11450,8 +11395,13 @@ function ufProduction() {
     { const ai = ufAisleLen(); if (fp.total && ai.total > 0) add(6, `Kątownik aluminiowy ${lenPL(UF_ANGLE)} × ${lenPL(UF_ANGLE)} ${UNIT()} przy podłodze`, 'długości przy alejce: ' + ai.parts.map(p => `${p.nm} ${numPL(p.len / 1000)} m`).join(' + '), 'plain').val = numPL(ai.total / 1000) + ' m'; }
     { const per = ufSheetPer(gr); if (fp.total && per) add(6, `Płyty ${ufSheetTxt()} ${UNIT()} na podłogę — całe`, `słoje wzdłuż dłuższego boku · formatek ${ufLen(BL)} × ${ufLen(BS)} z jednej płyty: ${per} · potrzeba formatek: ${fp.total} → płyt: ${ufSheets(fp)} (zapas formatek: ${ufSheets(fp) * per - fp.total})`, 'plain', ufSheets(fp)); }
     if (fp.total) add(6, `Razem płyt ${ufLen(BL)} × ${ufLen(BS)} do zamówienia`, `cięć: ${fp.cuts} · odpad ${numPL(Math.max(0, fp.waste) / 1e6)} m² (podłoga ${numPL(ufFloorArea() / 1e6)} m²)${grTxt}`, 'plain', fp.total);
+    if (fp.cad) {          // rozrys z ZWCAD: otwory (nie cięte) i uwagi do rysunku
+      const op = new Map(); fp.holes.forEach(p => { const k = `${p.k} · ${ufLen(Math.max(p.w, p.h))} × ${ufLen(Math.min(p.w, p.h))}`; op.set(k, (op.get(k) || 0) + 1); });
+      op.forEach((n, k) => add(6, `Otwór ${k}`, 'nie jest cięty z formatki', 'plain', n));
+      fp.warn.forEach(w => { add(6, '⚠ Uwaga do rysunku', w, 'plain').val = '!'; });
+    }
   }
-  const secs = [[0, 'Formatki standardowe'], [1, 'Połówki'], [2, 'Drzwi'], [4, 'Słupki'], [3, 'Dostawki'], [5, 'Konektory'], [6, `Podłoga — płyty ${lenPL(ufFpb()[0])} × ${lenPL(ufFpb()[1])} ${UNIT()}`], [9, 'Ścianki nietypowe']];
+  const secs = [[0, 'Formatki standardowe'], [1, 'Połówki'], [2, 'Drzwi'], [4, 'Słupki'], [3, 'Dostawki'], [5, 'Konektory'], [6, `Podłoga — płyty ${lenPL(ufFpb()[0])} × ${lenPL(ufFpb()[1])} ${UNIT()}${ufCadPlan() ? ' · rozrys z ZWCAD ' + [ufCad().file, ufCadPlan().mater].filter(Boolean).join(' · ').replace(/[<>&]/g, ' ') : ''}`], [9, 'Ścianki nietypowe']];
   const out = secs.map(([sec, title]) => ({ sec, title, list: [...rows.values()].filter(r => r.sec === sec).sort((a, b) => a.label.localeCompare(b.label, 'pl', { numeric: true }) || a.sub.localeCompare(b.sub, 'pl')) }));
   return { out, nRuns: geo.runs.length, nMod };
 }
@@ -11632,18 +11582,19 @@ function ufTechOpen() {
   };
 }
 function ufProductionOpen() {
-  if (!UF.d || !UF.d.pieces.length) return toast('Najpierw ułóż ścianki', 'error');
+  if (!UF.d || (!UF.d.pieces.length && !ufCadPlan())) return toast('Najpierw ułóż ścianki', 'error');
+  const walls = !!UF.d.pieces.length;          // sama podłoga z ZWCAD też ma zestawienie
   const { out, nRuns, nMod } = ufProduction(), tsv = [['Formatka', 'Uwagi', 'Obite 1-str.', 'Obite 2-str.', 'Razem']];
   const cell = v => v ? v : '—';
-  const body = out.filter(x => x.list.length || x.sec === 9).map(x => {
+  const body = out.filter(x => x.list.length || (x.sec === 9 && walls)).map(x => {
     const head = `<tr class="sec ${x.sec === 9 ? 'cut' : ''}"><td colspan="4">${x.title}</td></tr>`;
     if (!x.list.length) return head + '<tr><td colspan="4" style="color:var(--gray)">brak</td></tr>';
     tsv.push([x.title.toUpperCase(), '', '', '', '']);
     return head + x.list.map(r => { const tot = r.val || r.one + r.two + r.plain; tsv.push([r.label, r.sub, r.one || '', r.two || '', tot]);
       return `<tr><td>${esc(r.label)}${r.sub ? `<small style="display:block;color:var(--gray);font-size:.74rem">${esc(r.sub)}</small>` : ''}</td><td>${cell(r.one)}</td><td>${cell(r.two)}</td><td><b>${tot}</b></td></tr>`; }).join('');
   }).join('');
-  const m = openModal({ title: `Produkcja — ${ufK() ? 'K-Frame' : 'EasyFrame'}: użyte ścianki`, wide: true,
-    body: `<div class="hint" style="margin-bottom:8px">Ścianek na planie: <b>${nRuns}</b> · modułów razem: <b>${nMod}</b>. „Obite dwustronnie” = płyta po obu stronach (grafika, zaplecze albo wysłona ręczna); „jednostronnie” = płyta tylko od frontu.${ufK() ? '' : ' Konektory (EasyFrame): zawsze 2 szt. na każde połączenie modułów — poziomo i na wysokość; każde drzwi mają 2 konektory drzwiowe.'} Wymiary w ${UNIT()}.</div>
+  const m = openModal({ title: walls ? `Produkcja — ${ufK() ? 'K-Frame' : 'EasyFrame'}: użyte ścianki` : 'Produkcja — podłoga', wide: true,
+    body: `<div class="hint${walls ? '' : ' hidden'}" style="margin-bottom:8px">Ścianek na planie: <b>${nRuns}</b> · modułów razem: <b>${nMod}</b>. „Obite dwustronnie” = płyta po obu stronach (grafika, zaplecze albo wysłona ręczna); „jednostronnie” = płyta tylko od frontu.${ufK() ? '' : ' Konektory (EasyFrame): zawsze 2 szt. na każde połączenie modułów — poziomo i na wysokość; każde drzwi mają 2 konektory drzwiowe.'} Wymiary w ${UNIT()}.</div>
       <table class="uf-prod-tb"><thead><tr><th>Formatka</th><th>Obite 1-str.</th><th>Obite 2-str.</th><th>Razem</th></tr></thead><tbody>${body}</tbody></table>`,
     footer: `<button class="btn" data-print>🖨 Drukuj</button><button class="btn" data-copy>Kopiuj do schowka</button><button class="btn btn-solid" data-c>Zamknij</button>` });
   m.el.querySelector('[data-c]').onclick = () => m.close();
@@ -11840,7 +11791,7 @@ function ufInitUi() {
 }
 async function openUltraFrame() { if (isViewer() || !featOn('uf')) return;
   if (!S.project || UF.open) return;
-  const saved = ufFsDec(S.project.ultraFrame), has = !!(saved && ((saved.pieces && saved.pieces.length) || (saved.chains && saved.chains.length)));
+  const saved = ufFsDec(S.project.ultraFrame), has = !!(saved && ((saved.pieces && saved.pieces.length) || (saved.chains && saved.chains.length) || (saved.fp && saved.fp.cad)));
   let sys = has ? (saved.sys || 'e') : await ufAskSystem();       // układ już narysowany — otwiera się w swoim systemie; pusty — pytamy
   if (!sys) return;
   if (!S.project) return;
@@ -11852,6 +11803,10 @@ async function openUltraFrame() { if (isViewer() || !featOn('uf')) return;
   $('uf-pane').classList.remove('hidden'); $('viewer').classList.add('uf-on');
   if (!UF.ro) { UF.ro = new ResizeObserver(() => { if (UF.open) ufDraw(); }); UF.ro.observe($('uf-pane')); }
   ufDraw(); ufSyncBar();
+  if (!ufCad() && !UF.d.cadMig) {          // rozrys wczytany starszą wersją (z nagłówka stoiska) — wstawiany raz jako podłoga
+    const old = cadList(S.project).slice().sort((a, b) => String(b.at).localeCompare(String(a.at)))[0];
+    if (old && ufCadApply(old)) toast(`Rozrys z ZWCAD „${old.file}” wstawiony jako podłoga (Ctrl+Z cofa)`, 'success', 6000);
+  }
   if (has && (!S.project.max3d || (S.project.max3dV || 0) < MAX3D_VER) && !isViewer()) setTimeout(() => { if (UF.open && UF.d && UF.d.pieces.length) ufSave(); }, 2500);       // jednorazowa publikacja modelu dla 3ds Max w projektach zapisanych wcześniej
 }
 // zmiana systemu w otwartym edytorze (czyści ułożone ścianki)
@@ -11859,7 +11814,8 @@ async function ufSwitchSystem() {
   if (UF.busy || !UF.d) return;
   const to = ufK() ? 'e' : 'k', nm = to === 'k' ? 'K-Frame' : 'EasyFrame';
   if (UF.d.pieces.length && !await confirmBox(`Przełączyć na <b>${nm}</b>? Ułożone ścianki zostaną usunięte (moduły obu systemów różnią się wymiarami).`, 'Przełącz')) return;
-  ufPush(); const old = UF.d; UF.d = ufFreshLayout(to, { photoId: old.photoId, photoId2: old.photoId2, photoId3: old.photoId3, photoId4: old.photoId4, floor: old.floor });
+  ufPush(); const old = UF.d; UF.d = ufFreshLayout(to, { photoId: old.photoId, photoId2: old.photoId2, photoId3: old.photoId3, photoId4: old.photoId4, floor: old.floor, cadMig: old.cadMig });
+  if (old.fp && old.fp.cad) { UF.d.fp = old.fp; UF.d.stand.L = old.stand.L; UF.d.stand.D = old.stand.D; if (old.fpoly) UF.d.fpoly = old.fpoly; if (old.fpa) UF.d.fpa = old.fpa; }          // podłoga z ZWCAD zostaje
   UF.sel = null; UF.rot = false; UF.vw = null; UF.skOn = false; ufInitUi(); ufChanged();
 }
 async function closeUltraFrame() {
@@ -12043,6 +11999,7 @@ async function closeUltraFrame() {
       UF.d.pvx = cx - 0.5 - (cx - 0.5 - (UF.d.pvx || 0)) * k; UF.d.pvy = cy - 0.5 - (cy - 0.5 - (UF.d.pvy || 0)) * k; UF.d.zoom = z1; ufPreview(); clearTimeout(UF.tmr); UF.tmr = setTimeout(ufSave, 800);
     }, { passive: false });
   }
+  $('uf-zwcad').onclick = openZwcadDialog;
   $('uf-go').onclick = () => ufGenerate('photos'); $('uf-lay').onclick = () => ufGenerate('layout'); $('uf-link').onclick = ufLinkToggle; $('uf-fdraw').onclick = e => { e.preventDefault(); e.stopPropagation(); ufFdToggle(); }; $('uf-fpoly-reset').onclick = () => { ufPush(); delete UF.d.fpoly; delete UF.d.fpa; ufFpMemo = null; ufFpMemoP = null; ufChanged(); }; $('uf-meas').onclick = ufMeasToggle; $('uf-snap').onclick = () => { UF.snapOff = ufSnapOn(); try { localStorage.setItem('INDEX_UFSNAP', UF.snapOff ? '0' : '1'); } catch (e) {} ufSyncBar(); toast(UF.snapOff ? 'Przyciąganie wyłączone — klocki ustawiają się swobodnie (co 1 cm)' : 'Przyciąganie włączone', '', 2500); }; $('uf-measm').onclick = () => { UF.measMode = UF.measMode === 'o' ? 'd' : 'o'; ufSyncBar(); ufDraw(true); }; $('uf-tech').onclick = ufTechOpen; $('uf-max').onclick = ufExportMax; $('uf-x').onclick = closeUltraFrame; $('uf-prod').onclick = ufProductionOpen; ufSkInit();
   $('uf-cus-b').onclick = () => {
     const v = toMM($('uf-cus').value);
@@ -13673,9 +13630,9 @@ const TOUR_STEPS = [
       'INDEX is a graphic list of everything that has to be printed and mounted on the stand. You mark a spot on the visual, pick the type (foil, banner, lightbox, 3D logo…) and enter the size — the rest, e.g. bleed, is calculated for you.<br><br>Let me show you on the sample stand <b>GOG testy</b>.') },
   { sel: () => unionRect('#hdr-project', '#hdr-pname', '#hdr-pfair', '#hdr-pteam'),
     title: TT('Stoisko', 'Стенд', 'Stand'),
-    text: TT('Nazwa stoiska, targi i miasto oraz osoby, które nad nim pracują. <b>‹ Projekty</b> wraca do listy Twoich stoisk.',
-      'Назва стенду, виставка й місто та люди, які над ним працюють. <b>‹ Проєкти</b> повертає до списку твоїх стендів.',
-      'Stand name, fair and city, and the people working on it. <b>‹ Projects</b> takes you back to your list of stands.') },
+    text: TT('Nazwa stoiska, targi i miasto oraz osoby, które nad nim pracują. Inne stoisko wybierzesz w panelu po lewej, a napis <b>INDEX</b> wraca do listy Twoich stoisk.',
+      'Назва стенду, виставка й місто та люди, які над ним працюють. Інший стенд вибереш на панелі ліворуч, а напис <b>INDEX</b> повертає до списку твоїх стендів.',
+      'Stand name, fair and city, and the people working on it. Pick another stand in the left panel; the <b>INDEX</b> name takes you back to your list.') },
   { sel: '#side', before: () => { if (S.tour.sideWas == null) S.tour.sideWas = sideState.open; toggleSide(true); }, after: () => toggleSide(!!S.tour.sideWas),
     title: TT('Targi i stoiska', 'Виставки й стенди', 'Fairs and stands'),
     text: TT('Belka po lewej rozsuwa listę targów i stoisk, do których masz dostęp — szybkie przejście między nimi.',
@@ -13737,7 +13694,7 @@ const TOUR_STEPS = [
       '<b>⇩ Export</b>: A3 index (visuals + dimensioned frames) and A4 table — print or PDF.') },
   { sel: '#langs',
     title: TT('Język', 'Мова', 'Language'),
-    text: TT('Polski, ukraiński albo angielski — kliknij flagę.', 'Польська, українська або англійська — клікни прапорець.', 'Polish, Ukrainian or English — click a flag.') },
+    text: TT('Polski, ukraiński albo angielski — kliknij flagę i wybierz z listy.', 'Польська, українська або англійська — клікни прапорець і вибери зі списку.', 'Polish, Ukrainian or English — click the flag and pick from the list.') },
   { sel: '#avatar',
     title: TT('Twoje menu', 'Твоє меню', 'Your menu'),
     text: TT('Klik w awatar: jednostki (<b>cm / mm</b>), zdjęcie awatara i wylogowanie.', 'Клік на аватар: одиниці (<b>см / мм</b>), фото аватара й вихід.', 'Click your avatar: units (<b>cm / mm</b>), avatar photo and log out.') },
