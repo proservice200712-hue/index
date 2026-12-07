@@ -11946,8 +11946,8 @@ function ufTechOpen() {
   };
 }
 function ufProductionOpen() {
-  if (!UF.d || (!UF.d.pieces.length && !ufCadPlan())) return toast('Najpierw ułóż ścianki', 'error');
-  const walls = !!UF.d.pieces.length;          // sama podłoga z ZWCAD też ma zestawienie
+  if (!UF.d || (!UF.d.pieces.length && !ufCadPlan() && !ufFpOn())) return toast('Najpierw ułóż ścianki albo włącz podłogę', 'error');
+  const walls = !!UF.d.pieces.length;          // sama podłoga (narysowana albo z ZWCAD) też ma zestawienie
   const { out, nRuns, nMod } = ufProduction(), tsv = [['Formatka', 'Uwagi', 'Obite 1-str.', 'Obite 2-str.', 'Razem']];
   const cell = v => v ? v : '—';
   const body = out.filter(x => x.list.length || (x.sec === 9 && walls)).map(x => {
@@ -12155,9 +12155,11 @@ function ufAskSystem() {
     m.el.querySelector('[data-c]').onclick = () => m.close();
   });
 }
+// nowy układ: stoisko 1 × 2 m, podłoga i płyta podkładowa wyłączone (włącza się je w „Rozrysie podłogi”)
 function ufFreshLayout(sys, keep) {
-  const k = sys === 'k';
-  return { ...(keep || {}), v: 2, sys, H: k ? UF_KH : 2480, stand: ufStandDefault(k), pieces: [], rooms: [], view: 0, mount: k ? 'stretch' : 'seg', doorMode: 'flush', photoId: keep ? keep.photoId || '' : '' };
+  const k = sys === 'k', fp0 = (keep && keep.fp) || {};
+  return { ...(keep || {}), v: 2, sys, H: k ? UF_KH : 2480, stand: { ...ufStandDefault(k), L: 1000, D: 2000 }, pieces: [], rooms: [], view: 0, mount: k ? 'stretch' : 'seg', doorMode: 'flush', photoId: keep ? keep.photoId || '' : '',
+    fp: { ...fp0, on: false, under: { ...(fp0.under || {}), use: false } } };
 }
 // kontrolki edytora zależne od systemu: paleta, wysokości, montaż
 function ufInitUi() {
@@ -12196,7 +12198,7 @@ async function ufSwitchSystem() {
   const to = ufK() ? 'e' : 'k', nm = to === 'k' ? 'K-Frame' : 'EasyFrame';
   if (UF.d.pieces.length && !await confirmBox(`Przełączyć na <b>${nm}</b>? Ułożone ścianki zostaną usunięte (moduły obu systemów różnią się wymiarami).`, 'Przełącz')) return;
   ufPush(); const old = UF.d; UF.d = ufFreshLayout(to, { photoId: old.photoId, photoId2: old.photoId2, photoId3: old.photoId3, photoId4: old.photoId4, photoId5: old.photoId5, floor: old.floor, cadMig: old.cadMig });
-  if (old.fp && old.fp.cad) { UF.d.fp = old.fp; UF.d.stand.L = old.stand.L; UF.d.stand.D = old.stand.D; if (old.fpoly) UF.d.fpoly = old.fpoly; if (old.fpa) UF.d.fpa = old.fpa; }          // podłoga z ZWCAD zostaje
+  UF.d.stand.L = old.stand.L; UF.d.stand.D = old.stand.D; UF.d.stand.open = { ...old.stand.open }; if (old.fp) UF.d.fp = old.fp; if (old.fpoly) UF.d.fpoly = old.fpoly; if (old.fpa) UF.d.fpa = old.fpa;          // wymiar stoiska i podłoga (też z ZWCAD) zostają
   UF.sel = null; UF.rot = false; UF.vw = null; UF.skOn = false; ufInitUi(); ufChanged();
 }
 async function closeUltraFrame() {
