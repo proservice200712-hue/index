@@ -7875,6 +7875,14 @@ const multiFields = d => {
   const n = multiN(d), th = Array.from({ length: n }, (_, i) => pieceThumb(d, i)), mq = Array.from({ length: n }, (_, i) => pieceQty(d, i));
   return { multi: true, mthumbs: th, mqty: mq, qty: mq.reduce((x, y) => x + y, 0), thumb: th[0], ...(th[0] !== d.thumb ? { thumbVec: '' } : {}) };
 };
+// małe elementy powiększane WSPÓLNYM mnożnikiem (np. dwa logotypy 71,5 i 125 cm zostają w proporcji 71,5 : 125, a nie oba tej samej wielkości).
+// Grupa = elementy, których dłuższy bok w skali rysunku jest krótszy niż T; najmniejszy dochodzi do MIN, największy z grupy nie przekracza T,
+// więc kolejność wielkości zostaje zachowana także względem większych elementów. Bardzo drobne — co najmniej MIN / 2.
+function smallUp(sides, MIN, T) {
+  const g = sides.filter(v => v > 0 && v < T); if (!g.length) return () => 1;
+  const u = Math.max(1, Math.min(MIN / Math.min(...g), T / Math.max(...g)));
+  return v => !(v > 0) || v >= T ? 1 : Math.max(u, MIN / 2 / v);
+}
 function renderGraph() {
   const box = $('el-scroll');
   if (!S.elements.length) {
@@ -7892,6 +7900,7 @@ function renderGraph() {
   const withD = gEls.filter(hasDims);
   const maxH = Math.max(1, ...withD.map(e => grossOf(e).h)), maxW = Math.max(1, ...withD.map(e => grossOf(e).w));
   const k = Math.min(avail / maxH, 320 / maxW);
+  const upOf = smallUp(withD.filter(e => !(isHang(e) && dimsMode(e) === 'arc')).map(e => { const q = grossOf(e); return Math.max(q.w, q.h) * k; }), 44, 88);
   const cards = gEls.map(eRaw => {
     // Multi: ramka z wymiarami to pierwsza pozycja (J1); pozostałe są obok jako osobne kafelki ze spadem, bez wymiarów
     const mi = eRaw.multi ? 0 : -1;
@@ -7900,7 +7909,7 @@ function renderGraph() {
     // mały element: powiększony w całości (dłuższy bok min. 44 px), proporcje boków bez zmian
     // „Kwadrat + łuk”: pas co najmniej 300 px, żeby wymiary segmentów były czytelne także obok dużo większych elementów
     const arcEl = isHang(e) && dims && dimsMode(e) === 'arc';
-    const fw0 = g.w * k, fh0 = g.h * k, up = dims && arcEl && fw0 < 300 ? 300 / fw0 : dims && Math.max(fw0, fh0) < 44 ? 44 / Math.max(fw0, fh0) : 1;
+    const fw0 = g.w * k, fh0 = g.h * k, up = dims && arcEl && fw0 < 300 ? 300 / fw0 : dims ? upOf(Math.max(fw0, fh0)) : 1;
     const FW = dims ? Math.max(8, fw0 * up) : 120, FH = dims ? Math.max(8, fh0 * up) : 80;
     // spad z każdej strony (grafika na drzwi: lewy / prawy / góra / dół różne); reszta — jeden spad dookoła
     const bx = dims ? (g.box || (g.b ? { l: g.b, r: g.b, t: g.b, b: g.b } : null)) : null, sx = g.w ? FW / g.w : k, sy = g.h ? FH / g.h : k;
@@ -12998,10 +13007,12 @@ async function renderIndexA3(stamp) {
   const withD = rows.filter(r => r.w !== '');
   const maxH = Math.max(1, ...withD.map(r => r.bh)), maxW = Math.max(1, ...withD.map(r => r.bw));
   const expSegH = sd => sd ? 60 + (sd.levels - 1) * 26 : 0;
+  const upK = new Map();          // mnożnik małych elementów — osobno dla każdej próbowanej skali k
+  const upAt = k => upK.get(k) || (upK.set(k, smallUp(withD.filter(r => !(isHang(r.el) && dimsMode(r.el) === 'arc')).map(r => Math.max(r.bw, r.bh) * k), MINF * 2, MINF * 4)), upK.get(k));
   const cardOf = (r, k) => {
     const d = r.w !== '', gb = r.spad;
     const arcMin = d && isHang(r.el) && dimsMode(r.el) === 'arc' ? Math.min(720, areaW - 120) : 0;      // „Kwadrat + łuk”: pas na tyle szeroki, żeby zmieściły się wymiary segmentów
-    const fw0 = r.bw * k, fh0 = r.bh * k, up = fw0 < arcMin ? arcMin / fw0 : d && Math.max(fw0, fh0) < MINF * 2 ? MINF * 2 / Math.max(fw0, fh0) : 1; // proporcje bez zmian
+    const fw0 = r.bw * k, fh0 = r.bh * k, up = fw0 < arcMin ? arcMin / fw0 : d ? upAt(k)(Math.max(fw0, fh0)) : 1; // proporcje bez zmian, małe elementy wspólnym mnożnikiem
     const FW = d ? Math.max(6, fw0 * up) : 160, FH = d ? Math.max(6, fh0 * up) : 100;
     // konstrukcja podwieszana „inny kształt”: rzędy strzałek pod pasem płaszczyzn (każda płaszczyzna, całość bez spadu, całość do druku)
     const hpN = isHang(r.el) && d ? (planesOf(r.el) || []).filter(q => q.side !== 'inside') : [], hpBl = hpN.length > 0 && hangBleedAny(hangBleed(r.el));
