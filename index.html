@@ -8824,7 +8824,11 @@ const UF_PAL_E = [
   { id: 'door', key: '3', op: { t: 'door', len: 992, size: 'h2480' } },   // jedna ikona drzwi — wysokość (248 / 198,4) pod prawym klawiszem
   { id: 'post', key: '4', op: { t: 'post', len: 80 } },
   { id: 'eltex', key: '5', op: { t: 'eltex', len: 1000, h: 2480, th: 50 } },  // rama ELTEX: indywidualne wymiary (długość, wysokość, grubość) — okno po upuszczeniu
+  { id: 'wood', key: '6', op: { t: 'wood', len: 5000, h: 3900, th: 150 } },   // ścianka stolarska: szkielet z kantówek, własne wymiary
 ];
+// ---- ścianka stolarska: dowolna długość, wysokość i grubość (np. 500 × 15 × 390), szkielet z kantówek, bez płyt K-Frame 3 mm i bez zaślepek ----
+const UF_WOOD_COL = '#8b5a2b', UF_WOOD_KW = 45, UF_WOOD_STEP = 600;          // kantówka 4,5 cm od lica, słupki co ok. 60 cm
+const ufCust = o => !!o && (o.t === 'eltex' || o.t === 'wood');               // element o własnych wymiarach (okno wymiarów, chwytanie za narożniki)
 const UF_ELTEX_COL = '#3182ce';
 // ---- K-Frame: kratownica z kantówek + płyta od frontu. Moduł 99,5 × 279,5 × gr. 6,3 cm, bez słupków; ścianki dolegają do siebie prostopadle w dowolnym miejscu ----
 const UF_KT = 63, UF_KW = 995, UF_KH = 2795, UF_KDW = 800;              // grubość, szerokość i wysokość modułu, szerokość skrzydła drzwi w module [mm]
@@ -8837,6 +8841,7 @@ const UF_PAL_K = [
   { id: 'k99', key: '1', op: { t: 'w', len: UF_KW } },
   { id: 'k49', key: '2', op: { t: 'w', len: UF_KH2 } },                        // połówka modułu: 49,7 cm
   { id: 'kdoor', key: '3', op: { t: 'door', len: UF_KW, mode: 'flush' } },   // drzwi w jednym module: zlicowane z płytą albo wpuszczone
+  { id: 'kwood', key: '4', op: { t: 'wood', len: 5000, h: 3900, th: 150 } },  // ścianka stolarska: własne wymiary, bez płyt 3 mm
 ];
 const ufPal = () => ufK() ? UF_PAL_K : UF_PAL_E;
 const ufIsHalfK = len => Math.abs(len - UF_KH2) < 1 || Math.abs(len - UF_KW / 2) < 0.6;     // połówka 49,7 (dawne 49,75 też)
@@ -8876,7 +8881,7 @@ const ufPlateOn = (r, inn) => !!(r.mounts && r.mounts[ufPlOf(r, inn)] === 'plate
 const ufPl = () => UF.pl === 'b' ? 'b' : 'f';
 const ufKNote = (run, pl = 'f') => `K-Frame · ${run.mounts[pl] === 'paint' ? 'malowanie — ' + ufPaintLabel(run, pl) + (run.psides[pl] ? ', razem z bokiem ścianki' : '') : run.mounts[pl] === 'lightbox' ? 'lightbox' : ufMount(run.mounts[pl])[1]}${pl === 'b' ? ' (tył ścianki)' : ''}`;
 const UF_KKEYS = 'ścianka z płytą po obu stronach (grafika z dwóch stron, płyta od strony zaplecza, wysłona ręczna) ma 6,6 cm: kratownica 6 cm + płyta 3 mm z każdej strony · zaplecze ma płytę w środku, bez grafik · ścianki nie mogą na siebie nachodzić (czerwony obrys) · przeciągnij moduł na plan: koniec przyciąga się do końca innej ścianki albo do jej lica w dowolnym miejscu (styk prostopadły) · niebieskie wymiary przy zaznaczonej ściance (odległość od końców ścianki, do której dolega) — kliknij liczbę i wpisz nowy wymiar · niebieskie strzałki ją przesuwają · kropka w narożniku zaznaczonego modułu: chwyć i przyciągnij do narożnika innej ścianki, granicy stoiska albo lica innego modułu (krok w polu „Krok strzałek”; Ctrl+klik = 10×; domyślnie cała ścianka (wszystkie sklejone moduły), Shift = tylko zaznaczony moduł; klawisze strzałek to samo) · brązowy pasek = płyta od frontu · drzwi: prawy klawisz = zlicowane / wpuszczone · kółko = zbliżanie, przeciągnięcie tła = przesuwanie · R obrót · Backspace usuń · Ctrl+Z cofnij';
-const ufTh = p => p.t === 'eltex' ? (Number(p.th) || 50) : ufK() ? (p.back || (p.id && UF_DBL.has(p.id)) ? UF_KT + 3 : UF_KT) : UF_T;   // K-Frame: kratownica 60 + płyta 3 mm = 63; ścianka dwustronna (wysłona) ma drugą płytę: 66          // grubość klocka: ELTEX — własna, reszta ramy E80
+const ufTh = p => p.t === 'eltex' ? (Number(p.th) || 50) : p.t === 'wood' ? (Number(p.th) || 150) : ufK() ? (p.back || (p.id && UF_DBL.has(p.id)) ? UF_KT + 3 : UF_KT) : UF_T;   // K-Frame: kratownica 60 + płyta 3 mm = 63; ścianka dwustronna (wysłona) ma drugą płytę: 66          // grubość klocka: ELTEX — własna, reszta ramy E80
 const ufCorners = r => [[r.x0, r.y0], [r.x1, r.y0], [r.x1, r.y1], [r.x0, r.y1]];   // narożniki prostokąta klocka (świat, mm)
 const UF_DOOR_HS = [['h2480', 2480], ['h1984', 1984]];
 // moduł z palety: drzwi w wysokości wybranej prawym klawiszem na ikonie (zapamiętanej w układzie)
@@ -8907,7 +8912,7 @@ const ufStack = h => {
 const ufStackTxt = h => ufStack(h).length > 1 ? ufStack(h).map(v => lenPL(v)).join(' + ') : '';
 const UF = { open: false, pid: '', d: null, sel: null, rot: false, undo: [], tr: null, tmr: 0, busy: false, ro: null, drag: null, pd: null, geo: null };
 const ufUid = () => Math.random().toString(36).slice(2, 8);
-const ufPalLabel = p => ufK() && p.op.t === 'door' ? `drzwi w module ${lenPL(UF_KW)} — ${p.op.mode === 'proud' ? 'wpuszczone' : 'zlicowane'}` : ufK() ? `${p.op.len < UF_KW - 1 ? 'połówka modułu' : 'moduł'} K-Frame ${ufLen(p.op.len)} × ${lenPL(UF_KH)} × gr. ${lenPL(UF_KT)}` : p.op.t === 'eltex' ? 'rama ELTEX (własna długość, wysokość i grubość)' : p.op.t === 'post' ? `słupek ${lenPL(80)}` : p.op.t === 'door' ? `drzwi ${lenPL(992)} ▸ ${lenPL(p.op.size === 'h2480' ? 2480 : 1984)}` : `ścianka ${lenPL(p.op.len)}`;
+const ufPalLabel = p => p.op.t === 'wood' ? 'ścianka stolarska (szkielet z kantówek; własna długość, wysokość i grubość)' : ufK() && p.op.t === 'door' ? `drzwi w module ${lenPL(UF_KW)} — ${p.op.mode === 'proud' ? 'wpuszczone' : 'zlicowane'}` : ufK() ? `${p.op.len < UF_KW - 1 ? 'połówka modułu' : 'moduł'} K-Frame ${ufLen(p.op.len)} × ${lenPL(UF_KH)} × gr. ${lenPL(UF_KT)}` : p.op.t === 'eltex' ? 'rama ELTEX (własna długość, wysokość i grubość)' : p.op.t === 'post' ? `słupek ${lenPL(80)}` : p.op.t === 'door' ? `drzwi ${lenPL(992)} ▸ ${lenPL(p.op.size === 'h2480' ? 2480 : 1984)}` : `ścianka ${lenPL(p.op.len)}`;
 const ufStandDefault = k => ({ L: 6000, D: 3000, open: { n: false, e: false, s: true, w: false }, ext: !k });
 const ufEnd = p => [p.x + UF_DIR[p.dir][0] * p.len, p.y + UF_DIR[p.dir][1] * p.len];
 function ufRect(p) {
@@ -9023,7 +9028,7 @@ function ufGeom0(d) {
     if (ufK()) return;                                            // K-Frame: bez zaślepek końców
     const ps = r.parts, ax = r.ori === 0 ? 'x' : 'y';
     [[ps[0], -1], [ps[ps.length - 1], 1]].forEach(([q, sg]) => {
-      if (q.op.t === 'post') return;
+      if (q.op.t === 'post' || q.op.t === 'wood') return;          // ścianka stolarska: wykończony koniec, bez zaślepki
       const elx = q.op.t === 'eltex';                               // ELTEX — osobne zaślepki (opcja „zaślepki ELTEX”), szerokość = grubość ramy
       if (elx ? st && st.capsX === false : st && st.caps === false) return;
       const c = sg < 0 ? q[ax + '0'] : q[ax + '1'], px = r.ori === 0 ? c + sg * 20 : r.line, py = r.ori === 0 ? r.line : c + sg * 20;
@@ -9202,10 +9207,10 @@ function ufFaceSpec(fc) {
   }
   const door = doors[0] || null, doorsMore = doors.slice(1);
   const terms = items.map(it => numIn(fromMM(it.len)));
-  const elx = items.find(it => it.op.t === 'eltex');
+  const elx = items.find(it => it.op.t === 'eltex'), wd = items.find(it => it.op.t === 'wood');
   const Wf = fc.b - fc.a, seams = (fc.joins || []).map(jn => { const t = jn.c - fc.a; return { p: Math.round((rev ? Wf - t : t) * 10) / 10, g: Math.round(jn.g * 10) / 10 }; }).sort((x, y) => x.p - y.p);
   return { seams, w: fc.b - fc.a, h, door, doorsMore, doorOps: items.filter(it => it.op.t === 'door').map(it => it.op), wExpr: terms.length > 1 ? terms.join('+') : '', wExprUnit: UNIT(), doors: doors.length,
-    notes: [ufK() ? ufKNote(fc.run, fc.back ? 'b' : 'f') : elx ? `rama ELTEX, grubość ${lenPL(ufTh(elx.op))} ${UNIT()}` : '', ufBulTxt(items.map(it => it.op))].filter(Boolean).join(' · '), mount: fc.run.mounts[fc.back ? 'b' : 'f'], paint: fc.run.paints[fc.back ? 'b' : 'f'], paintName: ufPaintLabel(fc.run, fc.back ? 'b' : 'f') };
+    notes: [wd ? `ścianka stolarska (kantówki), grubość ${lenPL(ufTh(wd.op))} ${UNIT()}` : '', ufK() ? ufKNote(fc.run, fc.back ? 'b' : 'f').replace(wd ? /^K-Frame · / : /^$/, '') : elx ? `rama ELTEX, grubość ${lenPL(ufTh(elx.op))} ${UNIT()}` : '', ufBulTxt(items.map(it => it.op))].filter(Boolean).join(' · '), mount: fc.run.mounts[fc.back ? 'b' : 'f'], paint: fc.run.paints[fc.back ? 'b' : 'f'], paintName: ufPaintLabel(fc.run, fc.back ? 'b' : 'f') };
 }
 // wysłona zaplecza (Blackback od wewnątrz pomieszczenia): same moduły lica, po kolei od lewej patrząc na wysłonę z pomieszczenia; z drzwiami, gdy w licu są drzwi
 function ufZapSpec(zf) {
@@ -9305,7 +9310,7 @@ function ufEdgeSnap(p, thr) {
 // ścianka wystająca poza obrys jest ucinana (len0 = pełna długość modułu); po cofnięciu poza krawędź wraca do pełnej
 function ufFit(p) {
   const st = UF.d.stand, full = p.len0 || p.len; let len = full;
-  if (st && (p.t === 'w' || p.t === 'eltex')) {             // ścianka i ELTEX wystające poza stoisko — ucięte
+  if (st && (p.t === 'w' || ufCust(p))) {             // ścianka i ELTEX wystające poza stoisko — ucięte
     const lim = p.dir === 0 ? st.L - p.x : p.dir === 2 ? p.x : p.dir === 1 ? st.D - p.y : p.y;
     if (lim < full - 1 && lim >= 100) len = Math.round(lim);
   }
@@ -9384,7 +9389,7 @@ function ufOverlaps(p, skip) {
 function ufNewPiece(op, x, y, dir, from) {
   const n = { id: ufUid(), ...op, x, y, dir };
   if (n.t === 'door') { n.hinge = 'l'; n.swing = 'in'; }
-  if (from && from.t !== 'post') { n.back = !!from.back; if (from.h && (n.dir & 1) === (from.dir & 1)) n.h = from.h; if (from.mount) n.mount = from.mount; if (from.paint) n.paint = from.paint; if (from.pside !== undefined) n.pside = from.pside; if (from.pn) n.pn = { ...from.pn }; if (from.pm) n.pm = { ...from.pm }; if (from.pp) n.pp = { ...from.pp }; if (from.ps) n.ps = { ...from.ps }; }
+  if (from && from.t !== 'post') { n.back = !!from.back; if (from.h && (n.dir & 1) === (from.dir & 1) && n.t !== 'wood') n.h = from.h; if (from.mount) n.mount = from.mount; if (from.paint) n.paint = from.paint; if (from.pside !== undefined) n.pside = from.pside; if (from.pn) n.pn = { ...from.pn }; if (from.pm) n.pm = { ...from.pm }; if (from.pp) n.pp = { ...from.pp }; if (from.ps) n.ps = { ...from.ps }; }
   return n;
 }
 // klik w paletę: klocek dokłada się na końcu zaznaczonego (albo ostatniego) klocka
@@ -9392,7 +9397,7 @@ function ufAddNext(op) {
   if (UF.busy) return;
   const geo = ufGeom(UF.d), last = ufFind(UF.sel) || UF.d.pieces[UF.d.pieces.length - 1];
   let piece;
-  if (!last) piece = ufNewPiece(op, 0, UF_T / 2, 0, null);
+  if (!last) piece = ufNewPiece(op, 0, ufTh(op) / 2, 0, null);
   else {
     const an = ufAnchors(geo.parts, null).filter(a => a.owner === last).sort((a, b) => (b.dir === last.dir) - (a.dir === last.dir))[0];
     if (!an) return toast('Z tej strony nie ma już miejsca — zaznacz inny klocek albo przeciągnij ikonę na plan', 'error', 4500);
@@ -9401,7 +9406,7 @@ function ufAddNext(op) {
   if (ufPostClash(geo.parts, piece)) return toast(UF_POST_MSG, 'error', 4500);
   ufFit(piece); if (ufOverlaps(piece)) return toast(UF_OVL_MSG, 'error', 4000);
   ufPush(); UF.d.pieces.push(piece); UF.sel = piece.id; UF.rot = false; ufChanged();
-  if (piece.t === 'eltex') ufEltexDialog(piece, true);                // nowa rama ELTEX: od razu okno wymiarów
+  if (ufCust(piece)) ufEltexDialog(piece, true);                // nowa rama ELTEX / ścianka stolarska: od razu okno wymiarów
 }
 // Usuń: zaznaczony klocek ścianki albo — gdy żaden klocek nie jest zaznaczony — zaznaczona grafika (znacznik na planie); usunięta grafika lica nie wraca po „Rozmieść grafiki”
 async function ufDeleteGraphic(el) {
@@ -9501,7 +9506,7 @@ function ufAskHeight(cur) {
 }
 // element systemowy (standardowa długość, wysokość, dostawka, bez ucięcia) — reszta jest „niestandardowa” i na planie pulsuje na czerwono
 function ufStdPiece(o, r) {
-  if (o.t === 'post') return true; if (o.t === 'eltex') return false;
+  if (o.t === 'post' || o.t === 'wood') return true; if (o.t === 'eltex') return false;     // ścianka stolarska: celowo własne wymiary — bez czerwonego pulsowania
   const K = ufK(), L1 = K ? UF_KW : 992, len = Math.round(o.len * 10) / 10, stk = ufStack(Math.round(r.h)), base = stk[0];
   if (o.len0 || !(K ? Math.abs(base - UF_KH) < 1 : base === 2480 || base === 1984 || base === 2976)) return false;
   if (o.t === 'door' ? Math.abs(len - L1) >= 1 : !(Math.abs(len - L1) < 1 || Math.abs(len - L1 / 2) < 1)) return false;
@@ -9994,7 +9999,7 @@ function ufSyncBar() {
     const gs = ufGeom(d), eo = gs.ext.find(x => x.side === r.closed), fs = gs.faces.filter(f => f.run.key === r.key), rit = ufRoofs(gs).find(x => x.a.key === r.key),
       rtx = rit ? ` · <b class="uf-bk">${ufRoofName(rit)}${rit.can && rit.auto ? ' (do przeciwległej ścianki)' : ''}</b>` : '';
     const wy = eo ? ` · <b class="uf-bk">wysłona zewn. na cały bok: ${lenPL(eo.w)} × ${lenPL(eo.h)} (${ufExtTxt()})</b>` : r.backKind === 'manual' ? ` · <b class="uf-bk">wysłona ${lenPL(r.backW)} × ${lenPL(r.h)}</b>` : r.closed && r.h <= ufExtFrom() ? ' · <span class="uf-no">bez wysłony (do ' + lenPL(ufExtFrom()) + ')</span>' : '';
-    t = `Zaznaczona ścianka: <b>${lenPL(r.front)} × ${lenPL(r.h)} ${UNIT()}</b> (${ufStackTxt(r.h) && !r.ops.some(o => o.t === 'eltex') ? (ufK() ? 'moduł + dostawka ' : 'ramy ') + ufStackTxt(r.h) + ' · ' : ''}${r.mods} mod.${r.gOps.some(o => o.t === 'post') ? ', słupki ' + r.gOps.filter(o => o.t === 'post').length : ''}) · grafika: ${fs.length ? fs.map(f => `<b>${lenPL(f.b - f.a)} × ${lenPL(f.h)}</b>`).join(' + ') : 'brak (strona niewidoczna od alejki)'}${wy}${rtx}`;
+    t = `Zaznaczona ścianka: <b>${lenPL(r.front)} × ${lenPL(r.h)} ${UNIT()}</b> (${ufStackTxt(r.h) && !r.ops.some(ufCust) ? (ufK() ? 'moduł + dostawka ' : 'ramy ') + ufStackTxt(r.h) + ' · ' : ''}${r.mods} mod.${r.gOps.some(o => o.t === 'post') ? ', słupki ' + r.gOps.filter(o => o.t === 'post').length : ''}) · grafika: ${fs.length ? fs.map(f => `<b>${lenPL(f.b - f.a)} × ${lenPL(f.h)}</b>`).join(' + ') : 'brak (strona niewidoczna od alejki)'}${wy}${rtx}`;
   } else t = n ? `${n} ${n === 1 ? 'ścianka' : 'ścianki'} · przeciągnij ikonę na plan albo kliknij klocek, aby zaznaczyć` : 'Przeciągnij ikonę modułu na plan (albo kliknij ją) — klocki styczne same się sklejają w ściankę.';
   $('uf-info').innerHTML = t + (ufK() ? ufKInfo() : '') + (ufNonStdAny(ufGeom(d)) ? ' <b style="color:#c53030">· czerwone pulsujące = element niestandardowy (ucięty, inna długość / wysokość)</b>' : '');
   $('uf-keys').innerHTML = `${ufK() ? UF_KKEYS : `zamknięte pomieszczenie = zaplecze (wysłony); MT na środku pomieszczenia = pokój rozmów (grafiki) · fioletowe końce = zaślepki PCW ${lenPL(UF_CAP_W)} (gołe aluminium) · strzałki wokół obrysu = alejka · klocki przyciągają się do krawędzi stoiska, wystająca ścianka jest ucinana · kółko = zbliżanie, przeciągnięcie tła = przesuwanie · drugi klik w klocek = ikona obrotu · R / Shift+R obrót · przeciągnij klocek = odłączenie (Shift = cała ścianka), w trakcie przeciągania prawy przycisk = kopia · PPM na drzwiach = zawiasy i kierunek · B wysłona · Backspace usuń · Ctrl+Z cofnij · strzałki = przesuń ściankę (Shift = jeden moduł, Ctrl = 10×; krok w polu „Krok strzałek”)`}`;
@@ -10421,8 +10426,13 @@ function ufDraw(light) {
   const sel = UF.sel;
   geo.parts.forEach(p => {
     const o = p.op, bk = p.runs.some(rn => rn.backKind), x = X(p.x0), y = Y(p.y0), w = (p.x1 - p.x0) * s, h = (p.y1 - p.y0) * s;
-    g.fillStyle = ufK() ? (o.t === 'door' ? '#e8f1fa' : o.len0 ? '#ffd8a8' : bk ? '#fde3c8' : '#f0e4cc') : o.t === 'eltex' ? '#90cdf4' : o.t === 'post' ? '#d62d20' : o.t === 'door' ? '#cfe3f6' : o.len0 ? '#ffd8a8' : bk ? '#fde3c8' : '#e9ecef';
-    g.fillRect(x, y, w, h); g.strokeStyle = o.t === 'eltex' ? UF_ELTEX_COL : '#4a5568'; g.lineWidth = o.t === 'eltex' ? 1.6 : 1; g.strokeRect(x, y, w, h);
+    g.fillStyle = o.t === 'wood' ? '#e6c79a' : ufK() ? (o.t === 'door' ? '#e8f1fa' : o.len0 ? '#ffd8a8' : bk ? '#fde3c8' : '#f0e4cc') : o.t === 'eltex' ? '#90cdf4' : o.t === 'post' ? '#d62d20' : o.t === 'door' ? '#cfe3f6' : o.len0 ? '#ffd8a8' : bk ? '#fde3c8' : '#e9ecef';
+    g.fillRect(x, y, w, h); g.strokeStyle = o.t === 'eltex' ? UF_ELTEX_COL : o.t === 'wood' ? UF_WOOD_COL : '#4a5568'; g.lineWidth = ufCust(o) ? 1.6 : 1; g.strokeRect(x, y, w, h);
+    if (o.t === 'wood') {        // kantówki w przekroju: słupki co ok. 60 cm (kwadraciki przy obu licach)
+      const al = (p.dir & 1) === 0, A0 = al ? p.x0 : p.y0, A1 = al ? p.x1 : p.y1, KW = UF_WOOD_KW, n = Math.max(1, Math.round((A1 - A0 - KW) / UF_WOOD_STEP));
+      g.fillStyle = 'rgba(139,90,43,.55)';
+      for (let i = 0; i <= n; i++) { const a = A0 + i * (A1 - A0 - KW) / n; if (al) g.fillRect(X(a), y, KW * s, h); else g.fillRect(x, Y(a), w, KW * s); }
+    }
     if (ufK() && ufOverlaps(o)) { g.strokeStyle = '#e53e3e'; g.lineWidth = 2.5; g.strokeRect(x, y, w, h); }
     if (p.run && !ufStdPiece(o, p.run)) { g.save(); g.fillStyle = `rgba(229,62,62,${0.2 + 0.5 * pul})`; g.fillRect(x, y, w, h); g.strokeStyle = `rgba(197,48,48,${0.6 + 0.4 * pul})`; g.lineWidth = 2.4; g.strokeRect(x, y, w, h); g.restore(); }
     if (o.t === 'door') {
@@ -10450,9 +10460,9 @@ function ufDraw(light) {
       const lab = ufK() ? ufLen(o.len) : lenPL(o.len), vert = (p.dir & 1) === 1;
       g.save(); g.translate(x + w / 2, y + h / 2); if (vert) g.rotate(-Math.PI / 2);
       g.fillStyle = o.t === 'door' ? '#1a4f86' : o.len0 ? '#c05621' : '#2f855a'; g.font = `600 ${Math.max(9, Math.min(13, o.len * s / 6))}px ${F}`; g.textAlign = 'center'; g.textBaseline = 'middle';
-      if (o.t === 'eltex') g.fillStyle = '#1a4f86';
-      const elxT = `ELTEX · gr. ${lenPL(ufTh(o))}`, elxL = g.measureText(elxT).width < o.len * s - 8 ? elxT : 'ELTEX';   // wymiary ramy są na liniach wymiarowych
-      g.fillText(o.t === 'eltex' ? elxL : o.t === 'door' ? '🚪 ' + lab + (o.bul === 'y' ? ' ◎' : '') : o.len0 ? '✂ ' + lab : lab, 0, 0); g.restore();
+      if (o.t === 'eltex') g.fillStyle = '#1a4f86'; if (o.t === 'wood') g.fillStyle = '#5c3a17';
+      const elxN = o.t === 'wood' ? 'stolarska' : 'ELTEX', elxT = `${elxN} · gr. ${lenPL(ufTh(o))}`, elxL = g.measureText(elxT).width < o.len * s - 8 ? elxT : elxN;   // wymiary ramy są na liniach wymiarowych
+      g.fillText(ufCust(o) ? elxL : o.t === 'door' ? '🚪 ' + lab + (o.bul === 'y' ? ' ◎' : '') : o.len0 ? '✂ ' + lab : lab, 0, 0); g.restore();
     }
     // dotknięta ścianka (najechana, zaznaczona, przeciągana) emanuje zieloną poświatą
     if (o.id === sel || o.id === UF.hov || (UF.drag && UF.drag.moved && UF.drag.grp && UF.drag.grp.has(o.id))) {
@@ -10504,10 +10514,10 @@ function ufDraw(light) {
   });
   // ELTEX: kropki w narożnikach — chwyć narożnik i przyłóż go do narożnika słupka / ramy (przyciąga się)
   geo.parts.forEach(q => {
-    if (ufK() ? q.op.id !== sel : q.op.t !== 'eltex') return;      // K-Frame: kropki w narożnikach zaznaczonego modułu
+    if (!ufCust(q.op) && !(ufK() && q.op.id === sel)) return;      // ELTEX / ścianka stolarska zawsze; K-Frame: kropki w narożnikach zaznaczonego modułu
     ufCorners(q).forEach(([cx, cy], ci) => {
       const act = UF.drag && UF.drag.kind === 'ecorner' && UF.drag.id === q.op.id && UF.drag.ci === ci;
-      const dc = ufK() ? '#2f855a' : UF_ELTEX_COL; g.beginPath(); g.arc(X(cx), Y(cy), act ? 7 : 5, 0, Math.PI * 2); g.fillStyle = act ? dc : '#fff'; g.fill(); g.lineWidth = 2; g.strokeStyle = dc; g.stroke();
+      const dc = q.op.t === 'wood' ? UF_WOOD_COL : ufK() ? '#2f855a' : UF_ELTEX_COL; g.beginPath(); g.arc(X(cx), Y(cy), act ? 7 : 5, 0, Math.PI * 2); g.fillStyle = act ? dc : '#fff'; g.fill(); g.lineWidth = 2; g.strokeStyle = dc; g.stroke();
     });
   });
   if (UF.drag && UF.drag.kind === 'ecorner' && UF.drag.snap) { const [sx2, sy2] = UF.drag.snap; g.beginPath(); g.arc(X(sx2), Y(sy2), 10, 0, Math.PI * 2); g.strokeStyle = '#38a169'; g.lineWidth = 2.5; g.stroke(); }
@@ -10849,7 +10859,7 @@ function ufDragEnd(e) {
       const geo = ufGeom(UF.d);
       if (ufPostClash(geo.parts, dr.ghost)) toast(UF_POST_MSG, 'error', 4500);
       else if (ufOverlaps(dr.ghost)) toast(UF_OVL_MSG, 'error', 4000);
-      else { const n = { ...dr.ghost, id: ufUid() }; if (n.len0) toast(`Ścianka wystawała poza stoisko — ucięta do ${lenPL(n.len)} ${UNIT()} (z ${lenPL(n.len0)})`, '', 5000); if (dr.an && dr.an.owner) { const f = dr.an.owner; if (n.t !== 'post' && f.t !== 'post') { n.back = !!f.back; if (f.h && (n.dir & 1) === (f.dir & 1)) n.h = f.h; } } ufPush(); UF.d.pieces.push(n); UF.sel = n.id; UF.rot = false; if (n.t === 'eltex') setTimeout(() => ufEltexDialog(n, true), 0); }
+      else { const n = { ...dr.ghost, id: ufUid() }; if (n.len0) toast(`Ścianka wystawała poza stoisko — ucięta do ${lenPL(n.len)} ${UNIT()} (z ${lenPL(n.len0)})`, '', 5000); if (dr.an && dr.an.owner) { const f = dr.an.owner; if (n.t !== 'post' && f.t !== 'post') { n.back = !!f.back; if (f.h && (n.dir & 1) === (f.dir & 1) && n.t !== 'wood') n.h = f.h; } } ufPush(); UF.d.pieces.push(n); UF.sel = n.id; UF.rot = false; if (ufCust(n)) setTimeout(() => ufEltexDialog(n, true), 0); }
     } else if (!dr.moved) ufAddNext(dr.op);
     ufChanged(); return;
   }
@@ -10958,7 +10968,7 @@ function ufPointer(e) {
   if (ka) { ufKMove(ka.dx, ka.dy, !e.shiftKey, e.ctrlKey); return; }
   if (UF.hit && Math.hypot(UF.hit.x - px, UF.hit.y - py) < 16) { ufRotate(true); return; }
   // kropka w narożniku ramy ELTEX: przeciąganie za ten narożnik
-  const ec = (UF.geo || ufGeom(UF.d)).parts.filter(q => q.op.t === 'eltex' || (ufK() && q.op.id === UF.sel)).flatMap(q => ufCorners(q).map((c, ci) => ({ q, ci, c })))
+  const ec = (UF.geo || ufGeom(UF.d)).parts.filter(q => ufCust(q.op) || (ufK() && q.op.id === UF.sel)).flatMap(q => ufCorners(q).map((c, ci) => ({ q, ci, c })))
     .find(o => Math.hypot(UF.tr.ox + o.c[0] * UF.tr.s - px, UF.tr.oy + o.c[1] * UF.tr.s - py) < 9);
   if (ec) {
     if (!UF.vw) UF.vw = { s: UF.tr.s, ox: UF.tr.ox, oy: UF.tr.oy };   // widok stoi w miejscu podczas przeciągania (bez dopasowania do okna)
@@ -11020,14 +11030,14 @@ function ufPresetPop(input, valsMM) {
 }
 // okno wymiarów ramy ELTEX (długość, wysokość, grubość); nowa rama — Anuluj ją usuwa
 function ufEltexDialog(p, fresh) {
-  const u = UNIT(), v = mm => numIn(fromMM(mm));
-  const m = openModal({ title: 'Rama ELTEX — wymiary', body: `
+  const u = UNIT(), v = mm => numIn(fromMM(mm)), WD = p.t === 'wood', NM = WD ? 'Ścianka stolarska' : 'Rama ELTEX';
+  const m = openModal({ title: NM + ' — wymiary', body: `
     <div class="row2" style="grid-template-columns:repeat(3,1fr)">
       <div class="fld"><label>Długość [${u}]</label><input type="text" inputmode="decimal" id="elx-l" value="${v(p.len)}"></div>
       <div class="fld"><label>Wysokość [${u}]</label><input type="text" inputmode="decimal" id="elx-h" value="${v(p.h || UF.d.H)}"></div>
       <div class="fld"><label>Grubość [${u}]</label><input type="text" inputmode="decimal" id="elx-t" value="${v(ufTh(p))}"></div>
     </div>
-    <div class="hint">Rama ELTEX o indywidualnym rozmiarze — na planie niebieska. Przyłożona do innej ramy staje narożnikiem, licem od wnętrza stoiska w jednej linii (jedna grafika). ▾ = gotowe wymiary.</div>`,
+    <div class="hint">${WD ? 'Ścianka stolarska o dowolnym rozmiarze: szkielet z kantówek (słupki co ok. 60 cm), bez płyt 3 mm i bez zaślepek — na planie brązowa. Chwyć kropkę w narożniku i przesuń ściankę dowolnie (przyciąga się do narożników innych ścianek i stoiska); prawy klawisz na ściance = zmiana wymiarów.' : 'Rama ELTEX o indywidualnym rozmiarze — na planie niebieska. Przyłożona do innej ramy staje narożnikiem, licem od wnętrza stoiska w jednej linii (jedna grafika).'} ▾ = gotowe wymiary.</div>`,
     footer: `<button class="btn" data-c>Anuluj</button><button class="btn btn-solid" id="elx-ok">OK</button>`,
     onClose: () => { if (fresh && !m.ok) ufUndo(); } });
   m.el.querySelector('[data-c]').onclick = () => m.close();
@@ -11038,12 +11048,13 @@ function ufEltexDialog(p, fresh) {
     if (!(Th >= 10 && Th <= 600)) return toast(`Grubość: od ${lenPL(10)} do ${lenPL(600)} ${u}`, 'error');
     if (!fresh) ufPush();
     p.len = Math.round(L); p.h = Math.round(H); p.th = Math.round(Th); delete p.len0; ufFit(p);
-    if (p.len0) toast(`Rama ELTEX wystawała poza stoisko — ucięta do ${lenPL(p.len)} ${UNIT()} (z ${lenPL(p.len0)})`, '', 5000);
+    if (p.len0) toast(`${NM} wystawała poza stoisko — ucięta do ${lenPL(p.len)} ${UNIT()} (z ${lenPL(p.len0)})`, '', 5000);
     m.ok = true; m.close(); ufChanged();
   };
   // gotowe wymiary (▾ przy polu): typowe rozmiary ram i te, które są już na tym stoisku
-  const used = k => UF.d.pieces.filter(q => q.t === 'eltex' && q !== p).map(q => k === 'th' ? ufTh(q) : k === 'h' ? (q.h || UF.d.H) : (q.len0 || q.len));
-  const presets = { 'elx-l': [500, 750, 1000, 1250, 1500, 2000, 2500, 3000, 4000, 5000, 6000], 'elx-h': [1000, 1500, 2000, 2100, 2200, 2300, 2400, 2500, 2800, 3000, 3500, 4000], 'elx-t': [15, 25, 30, 40, 50, 60, 80, 100, 120] };
+  const used = k => UF.d.pieces.filter(q => q.t === p.t && q !== p).map(q => k === 'th' ? ufTh(q) : k === 'h' ? (q.h || UF.d.H) : (q.len0 || q.len));
+  const presets = { 'elx-l': [500, 750, 1000, 1250, 1500, 2000, 2500, 3000, 4000, 5000, 6000], 'elx-h': [1000, 1500, 2000, 2100, 2200, 2300, 2400, 2500, 2800, 3000, 3500, 4000], 'elx-t': WD ? [80, 100, 120, 150, 180, 200, 250, 300] : [15, 25, 30, 40, 50, 60, 80, 100, 120] };
+  if (WD) { presets['elx-h'] = [2500, 2800, 3000, 3500, 3900, 4000, 4500, 5000]; presets['elx-l'] = presets['elx-l'].concat([7000, 8000, 10000]); }
   const keyOf = { 'elx-l': 'len', 'elx-h': 'h', 'elx-t': 'th' };
   Object.entries(presets).forEach(([id, base]) => {
     const inp = $(id), wrap = document.createElement('span'); wrap.style.cssText = 'position:relative;display:block';
@@ -11146,7 +11157,7 @@ function ufContext(e) {
   if (UF.skOn) return ufSkContext(e);
   const [px, py] = ufCanvasPos(e), [wx, wy] = ufWorld(px, py), tol = 6 / UF.tr.s;
   const rm = ufRoomAt(px, py); if (rm) return ufRoomMenu(e, rm);
-  const qe = (UF.geo || ufGeom(UF.d)).parts.find(q => q.op.t === 'eltex' && wx >= q.x0 - tol && wx <= q.x1 + tol && wy >= q.y0 - tol && wy <= q.y1 + tol);
+  const qe = (UF.geo || ufGeom(UF.d)).parts.find(q => ufCust(q.op) && wx >= q.x0 - tol && wx <= q.x1 + tol && wy >= q.y0 - tol && wy <= q.y1 + tol);
   if (qe) { UF.sel = qe.op.id; UF.rot = false; ufDraw(); ufSyncBar(); return ufEltexDialog(qe.op, false); }   // PPM na ramie ELTEX: wymiary
   const q = (UF.geo || ufGeom(UF.d)).parts.find(q => q.op.t === 'door' && wx >= q.x0 - tol && wx <= q.x1 + tol && wy >= q.y0 - tol && wy <= q.y1 + tol);
   if (!q) return ufWallMenu(e, wx, wy, tol);
@@ -11357,7 +11368,7 @@ function ufRender3D(o) {
   const segOf = bx => {
     if (bx.seg !== undefined) return bx.seg;
     const alongX = (bx.x1 - bx.x0) >= (bx.y1 - bx.y0), ax = alongX ? 'x' : 'y', lo = alongX ? 'x0' : 'y0', hi = alongX ? 'x1' : 'y1', cr = alongX ? 'y0' : 'x0';
-    const g2 = boxes.filter(B => B.p.run === bx.p.run && B.p.op.t !== 'post' && B.p.op.t !== 'eltex' && Math.abs(B.h - bx.h) < 1 && Math.abs(B[cr] - bx[cr]) < 2 && ((B.x1 - B.x0) >= (B.y1 - B.y0)) === alongX).sort((p, q) => p[lo] - q[lo]);
+    const g2 = boxes.filter(B => B.p.run === bx.p.run && B.p.op.t !== 'post' && !ufCust(B.p.op) && Math.abs(B.h - bx.h) < 1 && Math.abs(B[cr] - bx[cr]) < 2 && ((B.x1 - B.x0) >= (B.y1 - B.y0)) === alongX).sort((p, q) => p[lo] - q[lo]);
     let i = g2.indexOf(bx), a = i, b = i; while (a > 0 && Math.abs(g2[a - 1][hi] - g2[a][lo]) < 2) a--; while (b < g2.length - 1 && Math.abs(g2[b + 1][lo] - g2[b][hi]) < 2) b++;
     let m = g2[a][lo]; const iv = ufHBand(g2[b][hi] - g2[a][lo]).map(l => { const r = [m, m + l]; m += l; return r; });
     return bx.seg = { ax, iv };
@@ -11380,7 +11391,23 @@ function ufRender3D(o) {
       const o0 = T(bx.x0, bx.y0, 0), d1 = (a, b) => [a[0] - o0[0], a[1] - o0[1]];
       const ux = d1(T(bx.x0 + 1, bx.y0, 0)), uy = d1(T(bx.x0, bx.y0 + 1, 0)), vZ = d1(T(bx.x0, bx.y0, 1));
       if (post) { poly([T(bx.x0, bx.y1, 0), T(bx.x1, bx.y1, 0), T(bx.x1, bx.y1, h), T(bx.x0, bx.y1, h)], '#38a169'); poly([T(bx.x1, bx.y0, 0), T(bx.x1, bx.y1, 0), T(bx.x1, bx.y1, h), T(bx.x1, bx.y0, h)], '#2f855a'); } // słupek zielony
-      else {
+      else if (bx.p.op.t === 'wood') {
+        // ścianka stolarska: szkielet z kantówek na całą grubość ścianki — podwalina i oczep, słupki co ok. 60 cm, rygle co ok. 120 cm wysokości
+        const al = (bx.x1 - bx.x0) >= (bx.y1 - bx.y0), A0 = al ? bx.x0 : bx.y0, A1 = al ? bx.x1 : bx.y1, KW = Math.min(UF_WOOD_KW, h / 4, (A1 - A0) / 3);
+        const box3 = (a0, a1, z0, z1, col) => {
+          const [x0, x1, y0, y1] = al ? [a0, a1, bx.y0, bx.y1] : [bx.x0, bx.x1, a0, a1];
+          poly([T(x0, y1, z0), T(x1, y1, z0), T(x1, y1, z1), T(x0, y1, z1)], ufShade(col, 0.95));
+          poly([T(x1, y0, z0), T(x1, y1, z0), T(x1, y1, z1), T(x1, y0, z1)], ufShade(col, 0.78));
+          poly([T(x0, y0, z1), T(x1, y0, z1), T(x1, y1, z1), T(x0, y1, z1)], col);
+        };
+        const n = Math.max(1, Math.round((A1 - A0 - KW) / UF_WOOD_STEP)), xs = Array.from({ length: n + 1 }, (_, i) => A0 + i * (A1 - A0 - KW) / n);
+        const m = Math.max(1, Math.round((h - 2 * KW) / 1200)), zr = Array.from({ length: m - 1 }, (_, k) => KW + (k + 1) * (h - 2 * KW) / m - KW / 2);
+        const items = xs.map(a => [a, a + KW, KW, h - KW]);
+        for (let i = 0; i < xs.length - 1; i++) zr.forEach(z => items.push([xs[i] + KW, xs[i + 1], z, z + KW]));
+        box3(A0, A1, 0, KW, '#c9995c');                                                             // podwalina
+        items.sort((p2, q2) => (p2[0] + p2[1]) - (q2[0] + q2[1]) || p2[2] - q2[2]).forEach(([a0, a1, z0, z1]) => box3(a0, a1, z0, z1, '#e2bd84'));
+        box3(A0, A1, h - KW, h, '#c9995c');                                                         // oczep
+      } else {
         // ramy piętrowo: 248 na dole, niższa rama na niej
         // ELTEX: jedna rama na całą wysokość, niebieska
         const elx = bx.p.op.t === 'eltex', C = elx ? ['#90cdf4', '#63b3ed', '#4299e1', '#3182ce'] : KF ? ['#cfae75', '#bb9a62', '#d8b980', '#c3a36b'] : ['#a3acb8', '#8f99a7', '#aeb6c1', '#949eab'];
@@ -11388,13 +11415,13 @@ function ufRender3D(o) {
         if (!KF || elx) zs.forEach(([z, hh], ri) => { rowFr(bx, 'x', at(bx.x0, bx.y0, z), ux, vZ, bx.x1 - bx.x0, hh, C[0], elx ? 0 : ri, bx.y0); rowFr(bx, 'y', at(bx.x0, bx.y0, z), uy, vZ, bx.y1 - bx.y0, hh, C[1], elx ? 0 : ri, bx.x0); });                     // tył: północ, zachód (K-Frame: jedna warstwa kratki — bez tylnej)
         zs.forEach(([z, hh], ri) => { rowFr(bx, 'x', at(bx.x0, bx.y1, z), ux, vZ, bx.x1 - bx.x0, hh, C[2], elx ? 0 : ri, bx.y1); rowFr(bx, 'y', at(bx.x1, bx.y0, z), uy, vZ, bx.y1 - bx.y0, hh, C[3], elx ? 0 : ri, bx.x1); }); // przód: południe, wschód
       }
-      poly([T(bx.x0, bx.y0, h), T(bx.x1, bx.y0, h), T(bx.x1, bx.y1, h), T(bx.x0, bx.y1, h)], post ? '#68d391' : '#c3cad3');
+      if (bx.p.op.t !== 'wood') poly([T(bx.x0, bx.y0, h), T(bx.x1, bx.y0, h), T(bx.x1, bx.y1, h), T(bx.x0, bx.y1, h)], post ? '#68d391' : '#c3cad3');
     } else {
       const sameH = B => Math.abs(B.h - h) < 1, nb = f => boxes.find(B => B !== bx && sameH(B) && f(B));
       const E = nb(B => Math.abs(B.x0 - bx.x1) < 2 && B.y0 <= bx.y0 + 2 && B.y1 >= bx.y1 - 2), Wn = nb(B => Math.abs(B.x1 - bx.x0) < 2 && B.y0 <= bx.y0 + 2 && B.y1 >= bx.y1 - 2);
       const N = nb(B => Math.abs(B.y1 - bx.y0) < 2 && B.x0 <= bx.x0 + 2 && B.x1 >= bx.x1 - 2), Sn = nb(B => Math.abs(B.y0 - bx.y1) < 2 && B.x0 <= bx.x0 + 2 && B.x1 >= bx.x1 - 2);
       const corner = (E && Math.abs(E.y1 - bx.y1) < 2) || (Sn && Math.abs(Sn.x1 - bx.x1) < 2);
-      const cp = capsOn ? capOf(bx) : { e: false, s: false };
+      const cp = capsOn ? capOf(bx) : { e: false, s: false }, wd = bx.p.op.t === 'wood';      // ścianka stolarska: pełne lico (bez gołych ram)
       face([T(bx.x0, bx.y0, h), T(bx.x1, bx.y0, h), T(bx.x1, bx.y1, h), T(bx.x0, bx.y1, h)], '#cfd6df', [!!N, !!E, !!Sn, !!Wn]);
       const fS = [T(bx.x0, bx.y1, 0), T(bx.x1, bx.y1, 0), T(bx.x1, bx.y1, h), T(bx.x0, bx.y1, h)], fE = [T(bx.x1, bx.y0, 0), T(bx.x1, bx.y1, 0), T(bx.x1, bx.y1, h), T(bx.x1, bx.y0, h)];
       const o0 = T(bx.x0, bx.y0, 0), d1 = a => [a[0] - o0[0], a[1] - o0[1]], ux = d1(T(bx.x0 + 1, bx.y0, 0)), uy = d1(T(bx.x0, bx.y0 + 1, 0)), vZ = d1(T(bx.x0, bx.y0, 1));
@@ -11405,7 +11432,7 @@ function ufRender3D(o) {
         const pc = cvA.find(c => c.paint && c.z0 <= 1 && c.z1 >= h - 1); if (pc && !bare) col = ufShade(pc.paint, sd === 's' ? 1 : 0.82);      // także słupki (końce ścianek prostopadłych) przykryte licem
         const prn = bx.p.run, psc = prn && KF && (prn.mounts.f === 'paint' && prn.psides.f ? prn.paints.f : prn.mounts.b === 'paint' && prn.psides.b ? prn.paints.b : '');
         if (!long && !post && psc) col = ufShade(psc, sd === 's' ? 1 : 0.82);   // malowanie razem z bokiem ścianki
-        if (!long || cv2.some(c => c.z0 <= 1 && c.z1 >= h - 1)) { face(pts, col, hide); const lb = long && lbFor(bx, sd); if (lb) drawLb(bx, sd, lb); else if (!cp[sd]) texOn(bx, pts, sd); return; }
+        if (!long || wd || cv2.some(c => c.z0 <= 1 && c.z1 >= h - 1)) { face(pts, col, hide); const lb = long && lbFor(bx, sd); if (lb) drawLb(bx, sd, lb); else if (!cp[sd]) texOn(bx, pts, sd); return; }
         const top = cv2.length ? Math.max(0, Math.min(...cv2.map(c => c.z0))) : h, U = sd === 's' ? bx.x1 - bx.x0 : bx.y1 - bx.y0, du = sd === 's' ? ux : uy;
         const at = z => sd === 's' ? T(bx.x0, bx.y1, z) : T(bx.x1, bx.y0, z), q = (z, u) => { const p0 = at(z); return [p0[0] + du[0] * u, p0[1] + du[1] * u]; };
         if (post) poly([q(0, 0), q(0, U), q(top, U), q(top, 0)], '#aeb6c1');
@@ -11422,7 +11449,7 @@ function ufRender3D(o) {
         const lg = !post && (sd === 's' ? bx.x1 - bx.x0 >= bx.y1 - bx.y0 : bx.y1 - bx.y0 > bx.x1 - bx.x0), pl = lg ? planeOf(sd) : null;
         if (o.hits) o.hits.push({ pts, id: bx.p.op.id, pl });
         side0(pts, sd, col, hide);
-        if (KF && lg && !bare && !(lbFor && lbFor(bx, sd))) {      // linie modułów: pionowe styki + poziomy styk modułu z dostawką
+        if (KF && lg && !bare && !wd && !(lbFor && lbFor(bx, sd))) {      // linie modułów: pionowe styki + poziomy styk modułu z dostawką
           g.save(); g.strokeStyle = 'rgba(26,32,44,.55)'; g.lineWidth = LW * 1.25; g.lineCap = 'butt'; g.beginPath();
           g.moveTo(pts[0][0], pts[0][1]); g.lineTo(pts[3][0], pts[3][1]); g.moveTo(pts[1][0], pts[1][1]); g.lineTo(pts[2][0], pts[2][1]);
           if (bx.h > UF_KH + 1) { const tt = UF_KH / bx.h; g.moveTo(pts[0][0] + (pts[3][0] - pts[0][0]) * tt, pts[0][1] + (pts[3][1] - pts[0][1]) * tt); g.lineTo(pts[1][0] + (pts[2][0] - pts[1][0]) * tt, pts[1][1] + (pts[2][1] - pts[1][1]) * tt); }
@@ -11430,8 +11457,8 @@ function ufRender3D(o) {
         }
         if (o.selKey && pl && pl === o.pl && bx.p.run && bx.p.run.key === o.selKey) { g.save(); g.strokeStyle = '#38a169'; g.lineWidth = 3; g.lineJoin = 'round'; g.beginPath(); pts.forEach(([x, y], k) => k ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.stroke(); g.restore(); }
       };
-      sideW(fS, 's', cp.s ? '#e4dcf5' : bk ? '#eceff3' : '#f3f5f8', [false, !!corner, false, !!(Wn && Math.abs(Wn.y1 - bx.y1) < 2)]);
-      sideW(fE, 'e', cp.e ? '#cfc2ea' : '#dde2e9', [false, !!corner, false, !!(N && Math.abs(N.x1 - bx.x1) < 2)]);
+      sideW(fS, 's', wd ? '#efe2c9' : cp.s ? '#e4dcf5' : bk ? '#eceff3' : '#f3f5f8', [false, !!corner, false, !!(Wn && Math.abs(Wn.y1 - bx.y1) < 2)]);
+      sideW(fE, 'e', wd ? '#d9c6a3' : cp.e ? '#cfc2ea' : '#dde2e9', [false, !!corner, false, !!(N && Math.abs(N.x1 - bx.x1) < 2)]);
     }
     if (bx.p.op.t === 'door') {
       const alongX = (bx.x1 - bx.x0) >= (bx.y1 - bx.y0), dh = KF ? Math.min(h, DOOR_STD.h) : Math.min(h, bx.p.op.size === 'h2480' ? 2480 : 1984), ins = KF ? Math.max(0, ((alongX ? bx.x1 - bx.x0 : bx.y1 - bx.y0) - UF_KDW) / 2) : 70;
@@ -11603,7 +11630,7 @@ function ufRender3D(o) {
         });
       });
       [...best.values()].forEach(({ run, e, x0 }) => {
-        const st2 = run.ops.some(o => o.t === 'eltex') ? [run.h] : ufStack(run.h), zs = [0]; st2.forEach(v => zs.push(zs[zs.length - 1] + v));   // ELTEX — jedna rama, bez nadstawek
+        const st2 = run.ops.some(ufCust) ? [run.h] : ufStack(run.h), zs = [0]; st2.forEach(v => zs.push(zs[zs.length - 1] + v));   // ELTEX — jedna rama, bez nadstawek
         const pt = z => T(e.r2[0], e.r2[1], z), right = x0 > CW / 2;
         g.strokeStyle = '#1a202c'; g.lineWidth = 1.4;
         zs.forEach(z => { const [x, y] = pt(z); g.beginPath(); g.moveTo(x - 9, y); g.lineTo(x + 9, y); g.stroke(); });
@@ -11699,6 +11726,7 @@ function ufProduction() {
       const len = Math.round(o.len * 10) / 10;
       if (o.t === 'post') { add(4, `słupek 8 × 8 × ${ufLen(h)}`, '', side); return; }
       nMod++;
+      if (o.t === 'wood') { add(9, `ścianka stolarska ${ufLen(len)} × ${ufLen(o.h || h)} · gr. ${lenPL(ufTh(o))}`, 'szkielet z kantówek (słupki co ok. 60 cm), bez płyt 3 mm', side); return; }
       if (o.t === 'eltex') { add(9, `rama ELTEX ${ufLen(len)} × ${ufLen(o.h || h)} · gr. ${lenPL(ufTh(o))}`, '', side); return; }
       const cut = !!o.len0, std = cut ? -1 : Math.abs(len - L1) < 1 ? 0 : Math.abs(len - L1 / 2) < 1 ? 1 : -1;
       if (o.t === 'door') {
@@ -12136,8 +12164,8 @@ async function ufGenerate(mode = 'photos') {
 // ---------- okno edytora ----------
 // paleta modułów: krótkie napisy (ikona + wymiar), pełna nazwa w dymku; drzwi — jedna ikona, wysokość pod prawym klawiszem
 function ufPalRender() {
-  const palShort = p => p.op.t === 'eltex' ? 'ELTEX' : p.op.t === 'post' ? lenPL(80) : p.op.t === 'door' ? (ufK() ? lenPL(UF_KW) + (ufPalOp(p).mode === 'proud' ? ' wpuszcz.' : ' zlic.') + (ufPalOp(p).bul === 'y' ? ' ◎' : '') : lenPL(ufPalOp(p).size === 'h1984' ? 1984 : 2480) + (ufPalOp(p).bul === 'y' ? ' ◎' : '')) : ufLen(p.op.len);
-  $('uf-pal').innerHTML = ufPal().map(p => `<button type="button" data-pal="${p.id}" title="${esc(ufPalLabel({ op: ufPalOp(p) }))} — przeciągnij na plan (albo kliknij: dołoży się za zaznaczonym) [${p.key}]${p.op.t === 'door' ? (ufK() ? ' · prawy klawisz = drzwi zlicowane / wpuszczone' : ' · prawy klawisz = wysokość drzwi') : p.op.t === 'eltex' ? ' · po upuszczeniu okno wymiarów, prawy klawisz na ramie = zmiana wymiarów' : ''}"${p.op.t === 'eltex' ? ' style="color:#90cdf4;font-weight:800"' : ''}>${p.op.t === 'door' ? '🚪 ' : p.op.t === 'post' ? '■ ' : p.op.t === 'eltex' ? '' : '▭ '}${palShort(p)}</button>`).join('');
+  const palShort = p => p.op.t === 'wood' ? 'Stolarska' : p.op.t === 'eltex' ? 'ELTEX' : p.op.t === 'post' ? lenPL(80) : p.op.t === 'door' ? (ufK() ? lenPL(UF_KW) + (ufPalOp(p).mode === 'proud' ? ' wpuszcz.' : ' zlic.') + (ufPalOp(p).bul === 'y' ? ' ◎' : '') : lenPL(ufPalOp(p).size === 'h1984' ? 1984 : 2480) + (ufPalOp(p).bul === 'y' ? ' ◎' : '')) : ufLen(p.op.len);
+  $('uf-pal').innerHTML = ufPal().map(p => `<button type="button" data-pal="${p.id}" title="${esc(ufPalLabel({ op: ufPalOp(p) }))} — przeciągnij na plan (albo kliknij: dołoży się za zaznaczonym) [${p.key}]${p.op.t === 'door' ? (ufK() ? ' · prawy klawisz = drzwi zlicowane / wpuszczone' : ' · prawy klawisz = wysokość drzwi') : ufCust(p.op) ? ' · po upuszczeniu okno wymiarów, prawy klawisz = zmiana wymiarów, kropki w narożnikach = przesuwanie' : ''}"${p.op.t === 'eltex' ? ' style="color:#90cdf4;font-weight:800"' : p.op.t === 'wood' ? ' style="color:#e6c79a;font-weight:800"' : ''}>${p.op.t === 'door' ? '🚪 ' : p.op.t === 'post' ? '■ ' : ufCust(p.op) ? '' : '▭ '}${palShort(p)}</button>`).join('');
   // znacznik pokoju rozmów MT — przeciągany na środek zamkniętego pomieszczenia (bez znacznika pomieszczenie to zaplecze)
   $('uf-pal').insertAdjacentHTML('beforeend', Object.entries(UF_ROOM).map(([k, v]) => `<button type="button" data-room="${k}" title="${v.txt}: ${v.name} — przeciągnij na środek zamkniętego pomieszczenia; na planie: przeciągnij, prawy klawisz = zmiana / usunięcie" style="color:#90cdf4;font-weight:800">${v.txt}</button>`).join(''));
   $('uf-pal').querySelectorAll('[data-room]').forEach(b => b.onpointerdown = e => {
