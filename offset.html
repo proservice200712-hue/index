@@ -1873,12 +1873,12 @@ async function uploadRaw(blob) {
   return (await r.json()).secure_url;
 }
 const letterOf = n => { let s = ''; n = Number(n) || 0; while (n > 0) { n--; s = String.fromCharCode(65 + n % 26) + s; n = Math.floor(n / 26); } return s || '?'; };
-const MARK_OK = /^(?:[A-Z]{1,3}\d{1,3}|\d{1,3}[A-Z]{1,3})$/;
+const MARK_OK = /^(?:[A-Z]{1,3}\d{1,3}|\d{1,3}[A-Z]{1,3}|G\d{1,3}[a-z]{1,2})$/;
 function markIn(el, all, p) {
   if (el.doorFor) { const w = all.find(e => e.id === el.doorFor); if (w && !w.doorFor) { const m = markIn(w, all, p), i = el.doorIdx || 0; return m + (/\d$/.test(m) ? String.fromCharCode(97 + i) : String(i + 1)); } }
   if (el.wyslona && el.wnum) return 'W' + el.wnum;
   if (el.mark && MARK_OK.test(el.mark)) return el.mark;
-  return p && p.numbering === '123' ? String(el.num | 0 || '?') : letterOf(el.num);
+  return p && p.numbering === '123' ? String(el.num | 0 || '?') : p && p.numbering === 'g' ? 'G' + (el.num | 0 || '?') : letterOf(el.num);
 }
 let exProjects = null;
 async function exLoadProjects() {
