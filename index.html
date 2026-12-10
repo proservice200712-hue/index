@@ -604,7 +604,9 @@
   .fair-row .add { background: none; border: 1.5px solid var(--dark); color: var(--dark); cursor: pointer; width: 22px; height: 22px; font-size: 1rem; font-weight: 700; line-height: 1; display: flex; align-items: center; justify-content: center; flex: 0 0 auto; }
   .fair-row .add:hover { background: var(--accent); border-color: var(--accent); }
   .stand-row { display: flex; align-items: center; gap: 8px; padding: 6px 10px 6px 30px; cursor: pointer; font-size: 0.82rem; border-left: 4px solid transparent; }
-  .stand-row::before { content: ''; width: 7px; height: 7px; flex: 0 0 auto; background: var(--accent); }
+  .stand-row .fsq { width: 8px; height: 8px; flex: 0 0 auto; background: #1a202c; }      /* firma do faktury: czarny = nieprzypisana */
+  .stand-row .fsq.zoo { background: #1f845a; }                                        /* Pol-Service ZOO */
+  .stand-row .fsq.expo { background: #e5484d; }                                       /* EXPO */
   .stand-row.open .sn { font-weight: 800; }
   .stand-row .st { margin-left: auto; display: flex; gap: 1px; }
   .stand-row .st .avatar-sm { width: 18px; height: 18px; font-size: .5rem; }
@@ -632,8 +634,8 @@
   .team-add { display: flex; gap: 6px; }
   .team-add input { flex: 1; padding: 6px 9px; border: 1.5px solid var(--line); font-size: .85rem; }
   .stand-row .sd-ic { flex: 0 0 auto; width: 9px; height: 9px; border-radius: 50%; box-sizing: border-box; cursor: help; }
-  .stand-row .sd-ic.on { background: #38a169; border: 2px solid #38a169; }      /* folder połączony i dostępny */
-  .stand-row .sd-ic.off { background: #fff; border: 2px solid #38a169; }        /* folder jest, ale w tej chwili niepołączony */
+  .stand-row .sd-ic.on { background: #3182ce; border: 2px solid #3182ce; }      /* folder połączony i dostępny */
+  .stand-row .sd-ic.off { background: #fff; border: 2px solid #3182ce; }        /* folder jest, ale w tej chwili niepołączony */
   .stand-row .sd-ic:not(.on):not(.off) { display: none; }
   .stand-row .sm { margin-left: 6px; font-size: 0.7rem; color: var(--gray); white-space: nowrap; }
   .stand-empty { padding: 5px 10px 8px 34px; font-size: 0.74rem; color: var(--mid); font-style: italic; }
@@ -3413,6 +3415,9 @@ function sideTarget() {
   return obj ? { kind: s.kind, id: s.id, obj } : null;
 }
 
+// firma, na którą idzie faktura za stoisko (pole firm) — z etykiety karty w Trello albo z ustawień stoiska
+const FIRMS = { zoo: 'Pol-Service ZOO', expo: 'EXPO' };
+const firmOf = p => p && FIRMS[p.firm] ? p.firm : '';
 function renderSide() {
   if (!S.me || !sideState.open) return;
   setTimeout(sdSideIcons, 0);         // ikonki folderu stoiska (uchwyty folderów w IndexedDB tego komputera)
@@ -3439,6 +3444,7 @@ function renderSide() {
         ${run && real ? `<button class="ed" title="Edytuj targi" onclick="event.stopPropagation(); openFairForm('${f.id}')">✎</button>` : ''}
       </div>` + (!open ? '' : list.length ? list.map(p => `
       <div class="stand-row ${sel && sel.kind === 'stand' && sel.id === p.id ? 'sel' : ''} ${p.id === openPid ? 'open' : ''} ${p.archived ? 'arch' : ''}" onclick="sideClickStand('${p.id}')" ${adm ? `draggable="true" data-kind="stand" data-id="${p.id}" data-group="${f.id}"` : ''}>
+        <span class="fsq ${firmOf(p)}" title="Firma (faktura): ${firmOf(p) ? FIRMS[firmOf(p)] : 'nieprzypisana'}"></span>
         <span class="sn">${esc(p.name)}</span>${p.archived ? '<span class="arch-tag">archiwum</span>' : ''}<span class="sd-ic" data-sdp="${p.id}"></span>
         <span class="st">${teamHtml(p)}</span>
         <span class="sm">▦ ${p.elementsCount || 0}</span>
@@ -3964,7 +3970,7 @@ function trelloGrab(INDEX) {
       } catch (x) { w.postMessage({ idx: 'file', id, err: String(x.message || x) }, origin); }
     }
   });
-  fetch('/1/boards/' + T[1] + '?fields=name&lists=open&list_fields=name,pos&cards=open&card_fields=name,desc,due,idList,pos,idAttachmentCover,shortUrl&card_attachments=true&card_attachment_fields=name,mimeType,bytes,isUpload,url', { credentials: 'include' })
+  fetch('/1/boards/' + T[1] + '?fields=name&lists=open&list_fields=name,pos&cards=open&card_fields=name,desc,due,idList,pos,idAttachmentCover,shortUrl,labels&card_attachments=true&card_attachment_fields=name,mimeType,bytes,isUpload,url', { credentials: 'include' })
     .then(r => { if (!r.ok) throw new Error('kod ' + r.status); return r.json(); })
     .then(b => { b.cards.forEach(c => (c.attachments || []).forEach(a => { if (a.isUpload) urls[a.id] = a.url; })); board = b; send(); })
     .catch(x => alert('Nie udało się odczytać tablicy z Trello: ' + x.message));
@@ -3994,6 +4000,11 @@ function trelloStandName(card, fairName) {
   if (fairName && n.length > fairName.length && n.toLowerCase().endsWith(' ' + fairName.toLowerCase())) n = n.slice(0, -fairName.length).trim();
   return n || String(card || '').trim();
 }
+// etykiety karty „EXPO” / „Pol-Service ZOO” → firma do faktury; obie naraz = nie zgadujemy
+function trelloFirm(card) {
+  const n = (card.labels || []).map(l => trNorm(l.name)), e = n.includes('expo'), z = n.includes('polservicezoo');
+  return { firm: e && !z ? 'expo' : z && !e ? 'zoo' : '', both: e && z };
+}
 const trelloNotes = desc => String(desc || '').replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/\n{3,}/g, '\n\n').trim();
 // co z tablicy już jest w INDEX, a co dojdzie
 async function trelloPlan(board) {
@@ -4013,7 +4024,8 @@ async function trelloPlan(board) {
       let atts = (c.attachments || []).filter(a => a.isUpload && /^image\//.test(a.mimeType || '')).sort((a, b) => (b.id === c.idAttachmentCover) - (a.id === c.idAttachmentCover));
       if (stand && stand.trelloCard) { const have = new Set((await DB.list(pPhotos(stand.id))).map(x => x.trelloAtt).filter(Boolean)); atts = atts.filter(a => !have.has(a.id)); }
       const pack = trLocal(c.due), newPack = !!(stand && pack && stand.deadlinePack !== pack && stand.trelloDue !== pack);
-      stands.push({ card: c, name, stand, atts, pack, newPack, notes: trelloNotes(c.desc), on: !stand || (!!stand.trelloCard && (atts.length > 0 || newPack)) });
+      const { firm, both } = trelloFirm(c), newFirm = !!(stand && firm && firmOf(stand) !== firm);
+      stands.push({ card: c, name, stand, atts, pack, newPack, firm, both, newFirm, notes: trelloNotes(c.desc), on: !stand || (!!stand.trelloCard && (atts.length > 0 || newPack || newFirm)) });
     }
     out.push({ list: l, info, fair, stands });
   }
@@ -4027,8 +4039,16 @@ const trelloFile = id => new Promise((ok, fail) => {
 // właściwy import zaznaczonych pozycji; zwraca podsumowanie
 async function trelloImport(plan, progress = () => {}) {
   if (!isAdmin()) throw new Error('import z Trello jest tylko dla administratora');
-  const res = { fairs: 0, stands: 0, updated: 0, photos: 0, errors: [] }, all = plan.reduce((n, g) => n + g.stands.filter(x => x.on).length, 0);
+  const res = { fairs: 0, stands: 0, updated: 0, photos: 0, firms: 0, errors: [] }, all = plan.reduce((n, g) => n + g.stands.filter(x => x.on).length, 0);
   let i = 0;
+  // firma z etykiety trafia do każdego rozpoznanego stoiska, także niezaznaczonego — tylko to jedno pole
+  for (const x of plan.flatMap(g => g.stands)) {
+    if (!x.stand || !x.newFirm) continue;
+    try {
+      await DB.update(C_PROJECTS, x.stand.id, { firm: x.firm, updatedAt: nowIso() }); x.stand.firm = x.firm; res.firms++;
+      addLog(x.stand.id, `Firma (faktura): ${FIRMS[x.firm]} — z etykiety w Trello`);
+    } catch (e) { res.errors.push(`${x.name}: firma — ${e.message}`); }
+  }
   for (const g of plan) {
     const sel = g.stands.filter(x => x.on); if (!sel.length) continue;
     let f = g.fair;
@@ -4045,7 +4065,7 @@ async function trelloImport(plan, progress = () => {}) {
         let pid = x.stand && x.stand.id;
         if (!pid) {
           const d = { name: x.name, fairId: f.id, fair: f.name, city: f.city || '', eventStart: f.eventStart || '', eventEnd: f.eventEnd || '',
-            deadlineGfx: f.deadlineGfx || autoDeadline(f.eventStart), deadlinePack: x.pack || f.deadlinePack || autoPack(f.eventStart), notes: x.notes, users: [], team: [], numbering: 'abc',
+            deadlineGfx: f.deadlineGfx || autoDeadline(f.eventStart), deadlinePack: x.pack || f.deadlinePack || autoPack(f.eventStart), notes: x.notes, users: [], team: [], numbering: 'abc', firm: x.firm,
             createdAt: nowIso(), createdBy: S.me.id, updatedAt: nowIso(), photosCount: 0, elementsCount: 0, cover: '', ...trello };
           if (d.deadlinePack && d.deadlineGfx > d.deadlinePack) d.deadlineGfx = d.deadlinePack;
           pid = await DB.add(C_PROJECTS, d); res.stands++;
@@ -4090,7 +4110,7 @@ function openTrelloImport() {
   if (TRI.board) return trelloPreview();
   const m = openModal({ title: 'Import z Trello', body: `
     <div style="line-height:1.6">
-      <p>Targi (listy), stoiska (karty), wizki (załączniki) i terminy pakowania (termin na karcie) przenosi zakładka w Chrome.</p>
+      <p>Targi (listy), stoiska (karty), wizki (załączniki), terminy pakowania (termin na karcie) i firmę do faktury (etykieta EXPO / Pol-Service ZOO) przenosi zakładka w Chrome.</p>
       <ol style="padding-left:20px;margin:8px 0">
         <li>Tylko raz: przeciągnij ten przycisk na pasek zakładek Chrome (Ctrl+Shift+B pokazuje pasek):<br>
           <a class="btn btn-solid" id="tri-bm" href="#" style="display:inline-block;margin:6px 0;cursor:grab">Trello → INDEX</a>
@@ -4114,13 +4134,17 @@ async function trelloPreview() {
       const kb = x.atts.reduce((a, q) => a + (q.bytes || 0), 0), p = x.stand;
       const what = !p ? '<b style="color:#2f855a">nowe</b>' : !p.fairId ? `w INDEX jest już „${esc(p.name)}” bez targów (wizek: ${p.photosCount || 0}) — zaznacz, aby podpiąć do tych targów i uzupełnić` : `już jest w INDEX (wizek: ${p.photosCount || 0}) — zaznacz, aby uzupełnić`;
       const pk = !x.pack ? 'bez terminu na karcie' : p && x.newPack ? `pakowanie: ${dm(packOf(p))} → <b>${dm(x.pack)}</b>` : `pakowanie: ${dm(x.pack)}`;
+      const fm = x.both ? '<b style="color:#c05621">dwie etykiety firm — ustaw ręcznie</b>' : x.firm ? `firma: <b style="color:${x.firm === 'zoo' ? '#1f845a' : '#c53030'}">${FIRMS[x.firm]}</b>${x.newFirm ? ' (zostanie ustawiona także bez zaznaczenia)' : ''}` : 'bez etykiety firmy';
       return `<label style="display:flex;gap:8px;align-items:flex-start;padding:4px 0;border-bottom:1px solid #edf2f7;cursor:pointer"><input type="checkbox" data-tri="${gi}.${si}" ${x.on ? 'checked' : ''} style="margin-top:3px">
-        <span style="flex:1;min-width:0"><b>${esc(x.name)}</b> — ${what}<small style="display:block;color:var(--gray)">${pk} · nowych wizek: ${x.atts.length}${kb ? ` (${numPL(kb / 1048576)} MB)` : ''}${x.notes ? ' · uwagi: ' + esc(x.notes.slice(0, 80)) : ''}</small></span></label>`;
+        <span style="flex:1;min-width:0"><b>${esc(x.name)}</b> — ${what}<small style="display:block;color:var(--gray)">${fm} · ${pk} · nowych wizek: ${x.atts.length}${kb ? ` (${numPL(kb / 1048576)} MB)` : ''}${x.notes ? ' · uwagi: ' + esc(x.notes.slice(0, 80)) : ''}</small></span></label>`;
     }).join('');
   }).join('');
-  const m = openModal({ title: `Import z Trello — ${esc(TRI.board.name || '')}`, wide: true, body: `<div class="hint" id="tri-sum"></div>${body || '<div class="hint">Na tablicy nie ma kart.</div>'}`,
+  const oldBm = (TRI.board.cards || []).length && TRI.board.cards.every(c => c.labels === undefined);          // starsza zakładka nie pobiera etykiet
+  const bmHint = oldBm ? `<div class="hint" style="color:#c05621;font-weight:700">Ta zakładka jest starsza i nie przenosi etykiet (firm). Przeciągnij nową na pasek zakładek, usuń starą i kliknij ją na tablicy jeszcze raz: <a class="btn btn-sm" id="tri-bm2" href="#">Trello → INDEX</a></div>` : '';
+  const m = openModal({ title: `Import z Trello — ${esc(TRI.board.name || '')}`, wide: true, body: `${bmHint}<div class="hint" id="tri-sum"></div>${body || '<div class="hint">Na tablicy nie ma kart.</div>'}`,
     footer: `<button class="btn" data-c>Anuluj</button><button class="btn btn-solid" id="tri-go">Importuj zaznaczone</button>` });
   m.el.querySelector('[data-c]').onclick = () => m.close();
+  const bm2 = m.el.querySelector('#tri-bm2'); if (bm2) { bm2.setAttribute('href', trelloBookmark()); bm2.onclick = e => { e.preventDefault(); toast('Przeciągnij ten przycisk na pasek zakładek', '', 5000); }; }
   const boxes = [...m.el.querySelectorAll('[data-tri]')], of = b => { const [g, s] = b.dataset.tri.split('.').map(Number); return plan[g].stands[s]; };
   const sum = () => { const sel = boxes.filter(b => b.checked).map(of), n = sel.reduce((a, x) => a + x.atts.length, 0); m.el.querySelector('#tri-sum').innerHTML = `Zaznaczone stoiska: <b>${sel.length}</b> z ${boxes.length} · wizek do pobrania: <b>${n}</b> (${numPL(sel.reduce((a, x) => a + x.atts.reduce((c, q) => c + (q.bytes || 0), 0), 0) / 1048576)} MB)`; m.el.querySelector('#tri-go').disabled = !sel.length; };
   boxes.forEach(b => b.onchange = () => { of(b).on = b.checked; sum(); }); sum();
@@ -4129,7 +4153,7 @@ async function trelloPreview() {
     try {
       const r = await trelloImport(plan, t => { go.textContent = t; });
       m.close(); TRI.board = null;
-      toast(`Z Trello: nowe targi ${r.fairs}, nowe stoiska ${r.stands}, uzupełnione ${r.updated}, wizki ${r.photos}${r.errors.length ? ' · błędy: ' + r.errors.length : ''}`, r.errors.length ? 'error' : 'success', 9000);
+      toast(`Z Trello: nowe targi ${r.fairs}, nowe stoiska ${r.stands}, uzupełnione ${r.updated}, wizki ${r.photos}${r.firms ? ', firmy ' + r.firms : ''}${r.errors.length ? ' · błędy: ' + r.errors.length : ''}`, r.errors.length ? 'error' : 'success', 9000);
       if (r.errors.length) { const e = openModal({ title: 'Import z Trello — czego nie udało się przenieść', body: r.errors.map(x => `<div>${esc(x)}</div>`).join(''), footer: '<button class="btn btn-solid" data-c>Zamknij</button>' }); e.el.querySelector('[data-c]').onclick = () => e.close(); }
     } catch (e) { toast('Import się nie udał: ' + e.message, 'error', 8000); go.disabled = false; go.textContent = 'Importuj zaznaczone'; boxes.forEach(b => b.disabled = false); }
     finally { uploading--; }
@@ -4176,6 +4200,8 @@ function openProjectForm(pid, fairId) { if (isViewer()) return;
         <div class="team-add"><input type="text" id="pf-team-new" placeholder="dopisz osobę spoza systemu (np. Marek — drukarnia) i Enter"><button type="button" class="btn btn-sm" id="pf-team-btn">+ Dodaj</button></div>
         <div class="hint">Kliknij osobę, aby dodać ją do zespołu — konto dodane do zespołu widzi to stoisko.</div>
       </div>
+      <div class="fld"><label>Firma (na którą będzie faktura)</label>
+        <div class="seg" id="pf-firm">${[['', 'nieprzypisana'], ...Object.entries(FIRMS)].map(([v, t]) => `<button type="button" data-v="${v}" class="${firmOf(p) === v ? 'on' : ''}">${t}</button>`).join('')}</div></div>
       <div class="fld"><label>Oznaczenia elementów</label>
         <div class="seg" id="pf-num"><button type="button" data-v="abc" class="${p.numbering === '123' || p.numbering === 'g' ? '' : 'on'}">A, B, C…</button><button type="button" data-v="123" class="${p.numbering === '123' ? 'on' : ''}">1, 2, 3…</button><button type="button" data-v="g" class="${p.numbering === 'g' ? 'on' : ''}">G1, G2, G3…</button></div>
         <div class="hint">Dla niektórych klientów elementy numeruje się cyframi albo z literą G (G1, G2, G2a). Wysłony zostają jako W1, W2…</div></div>
@@ -4197,6 +4223,8 @@ function openProjectForm(pid, fairId) { if (isViewer()) return;
     if (!$('pf-dir').value.trim()) $('pf-dir').value = pickedDir.name;
     $('pf-dirh').innerHTML = `Wybrany folder: <b>${esc(pickedDir.name)}</b> — po zapisie INDEX utworzy w nim pliki do druku. Wpisz też pełną ścieżkę (do informacji dla innych).`;
   };
+  let firm = firmOf(p);
+  m.el.querySelectorAll('#pf-firm button').forEach(b => b.onclick = () => { firm = b.dataset.v; m.el.querySelectorAll('#pf-firm button').forEach(x => x.classList.toggle('on', x === b)); });
   m.el.querySelectorAll('#pf-num button').forEach(b => b.onclick = () => { numbering = b.dataset.v; m.el.querySelectorAll('#pf-num button').forEach(x => x.classList.toggle('on', x === b)); });
   if (pid && canRun()) $('pf-copy').onclick = () => { m.close(); openCopyStand(pid); };
   const team = clone(p.team || []);
@@ -4245,6 +4273,7 @@ function openProjectForm(pid, fairId) { if (isViewer()) return;
       users: p.users || (isAdmin() ? [] : [S.me.id]),
       team: clone(team),
       numbering,
+      firm,
       updatedAt: nowIso(),
     };
     if (!d.name) return toast('Podaj nazwę stoiska', 'error');
@@ -4622,7 +4651,7 @@ function cpAnalyze(raw) {
   const types = names.map(n => {
     const cells = floorFaces.filter(f => f.labels[0] === n), leg = legFaces.find(f => f.labels[0] === n), ref = leg || cells[0];
     const declared = legFaces.filter(f => f.labels[0] === n).reduce((a, f) => a + f.qty.reduce((x, y) => x + y, 0), 0) || null;
-    const b = cpBox(ref.pts), hole = n === 'P';
+    const b = cpBox(ref.pts), hole = n === 'P';          // „P” = podjazd dla niepełnosprawnych: nie jest cięty z formatki
     if (leg && !cells.length) warn.push(`„${n}” jest w legendzie${declared ? ' (x' + declared + ')' : ''}, a na podłodze jej nie ma`);
     else if (declared && declared !== cells.length) warn.push(`„${n}”: na podłodze ${cells.length} szt., w legendzie x${declared}`);
     if (!leg && !hole && legFaces.length) warn.push(`„${n}” nie ma w legendzie — wymiar wzięty z podłogi`);
@@ -4693,6 +4722,36 @@ function cadBoard(plan) {
   });
   const best = [...m.values()].sort((a, b) => b.n - a.n || b.l * b.s - a.l * a.s)[0];
   return best ? [best.l, best.s] : UF_FPB_STD.slice();
+}
+// podjazd dla niepełnosprawnych: pole rozrysu z ZWCAD podpisane „P” — „P” i strzałka od strony wjazdu na stoisko
+const UF_RAMP_V = { n: [0, 1], s: [0, -1], w: [1, 0], e: [-1, 0] };          // od danego boku w głąb stoiska
+const UF_RAMP_TXT = { n: 'od góry planu', s: 'od dołu planu', w: 'od lewej', e: 'od prawej' };
+function ufRampSide(p, st) {          // bok, przy którym pole leży: najpierw otwarte (alejka), przy dwóch ten z dłuższym stykiem
+  const man = UF.d.fp && UF.d.fp.ramp; if (UF_RAMP_V[man]) return man;
+  const gap = { n: p.y, s: st.D - p.y - p.h, w: p.x, e: st.L - p.x - p.w }, len = { n: p.w, s: p.w, w: p.h, e: p.h };
+  const open = Object.keys(gap).filter(k => st.open[k]), far = k => gap[k] > 60 ? gap[k] : 0;
+  return (open.length ? open : Object.keys(gap)).sort((a, b) => far(a) - far(b) || len[b] - len[a])[0];
+}
+function ufRamps(st) {
+  if (!UF.d || !ufFpOn() || !ufCadPlan()) return [];
+  const fp = ufFloorPlan(st.L, st.D, ufFpDir());
+  return [...(fp.holes || []), ...fp.pieces, ...fp.full].filter(p => p.k === 'P').map(p => ({ ...p, side: ufRampSide(p, st) }));
+}
+// T(x, y) → punkt na obrazie (plan z góry albo podgląd 3D)
+function ufRampPaint(g, T, st, F, fs, out = 450) {          // out = ile mm strzałka zaczyna się przed bokiem
+  ufRamps(st).forEach(p => {
+    const v = UF_RAMP_V[p.side], u = [Math.abs(v[1]), Math.abs(v[0])], along = u[0] ? p.w : p.h, depth = u[0] ? p.h : p.w;
+    const E = [p.x + p.w / 2 - v[0] * depth / 2, p.y + p.h / 2 - v[1] * depth / 2], at = (a, d) => T(E[0] + u[0] * a + v[0] * d, E[1] + u[1] * a + v[1] * d);
+    const pts = (p.poly ? p.poly.map(([x, y]) => [p.x + x, p.y + y]) : [[p.x, p.y], [p.x + p.w, p.y], [p.x + p.w, p.y + p.h], [p.x, p.y + p.h]]).map(([x, y]) => T(x, y));
+    g.save(); g.setLineDash([]);
+    g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fillStyle = '#bee3f8'; g.fill(); g.strokeStyle = '#2b6cb0'; g.lineWidth = 2; g.stroke();
+    const [x0, y0] = at(-along * 0.2, -out), [x1, y1] = at(-along * 0.2, depth * 0.85), an = Math.atan2(y1 - y0, x1 - x0), hd = Math.max(8, fs * 0.75);
+    g.strokeStyle = g.fillStyle = '#2c5282'; g.lineWidth = Math.max(2.5, fs / 5);
+    g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1 - Math.cos(an) * hd * 0.7, y1 - Math.sin(an) * hd * 0.7); g.stroke();
+    g.beginPath(); g.moveTo(x1, y1); g.lineTo(x1 - hd * Math.cos(an - 0.45), y1 - hd * Math.sin(an - 0.45)); g.lineTo(x1 - hd * Math.cos(an + 0.45), y1 - hd * Math.sin(an + 0.45)); g.closePath(); g.fill();
+    const [tx, ty] = at(along * 0.2, depth * 0.5); g.font = `900 ${Math.round(fs * 1.5)}px ${F}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('P', tx, ty);
+    g.restore();
+  });
 }
 // pola z rysunku → taki sam rozrys, jaki liczy INDEX (całe formatki, kawałki do cięcia i ich ułożenie w formatkach)
 let cadFpMemo = null;
@@ -4802,12 +4861,14 @@ function ufCadSync() {
     const fp = plan && ufFloorPlan();
     h = `<div><b>Rozrys z ZWCAD:</b> <span data-noi18n>${esc(c.file)}${plan && plan.mater ? ' · ' + esc(plan.mater) : ''}</span></div>`
       + (!plan ? '<div class="cad-w">Nie da się odczytać zapisanego rozrysu.</div>' : (fp.warn.length ? `<div class="cad-w"><b>Sprawdź rysunek:</b>${fp.warn.map(w => `<div>⚠ ${esc(w)}</div>`).join('')}</div>` : '')
-        + `<div class="cad-holes"><span>Otwory (nie cięte):</span>${plan.types.map(t => `<label><input type="checkbox" data-ch="${esc(t.k)}" ${t.hole ? 'checked' : ''}> <b data-noi18n>${esc(t.k)}</b></label>`).join('')}</div>`)
+        + `<div class="cad-holes"><span>Otwory (nie cięte):</span>${plan.types.map(t => `<label><input type="checkbox" data-ch="${esc(t.k)}" ${t.hole ? 'checked' : ''}> <b data-noi18n>${esc(t.k)}</b></label>`).join('')}</div>`
+        + (plan.types.some(t => t.k === 'P') ? `<label class="cad-holes">Wjazd na podjazd (P): <select data-ramp>${[['', 'automatycznie'], ...Object.entries(UF_RAMP_TXT)].map(([v, t]) => `<option value="${v}" ${(UF.d.fp.ramp || '') === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>` : ''))
       + '<button type="button" class="btn btn-sm" data-cadx>✕ Usuń rozrys z ZWCAD</button>';
   }
   if (box.dataset.h === h) return;
   box.dataset.h = h; box.innerHTML = h;
   box.querySelectorAll('[data-ch]').forEach(i => i.onchange = () => { const cur = ufCad(); ufPush(); UF.d.fp = { ...UF.d.fp, cad: { ...cur, holes: { ...(cur.holes || {}), [i.dataset.ch]: i.checked } } }; ufChanged(); });
+  const rs = box.querySelector('[data-ramp]'); if (rs) rs.onchange = () => { ufPush(); UF.d.fp = { ...UF.d.fp, ramp: rs.value }; ufChanged(); };
   const x = box.querySelector('[data-cadx]'); if (x) x.onclick = ufCadRemove;
 }
 
@@ -9509,7 +9570,7 @@ function ufAskHeight(cur) {
 }
 // element systemowy (standardowa długość, wysokość, dostawka, bez ucięcia) — reszta jest „niestandardowa” i na planie pulsuje na czerwono
 function ufStdPiece(o, r) {
-  if (o.t === 'post' || o.t === 'wood') return true; if (o.t === 'eltex') return false;     // ścianka stolarska: celowo własne wymiary — bez czerwonego pulsowania
+  if (o.t === 'post') return true; if (o.t === 'eltex' || o.t === 'wood') return false;     // ELTEX i ścianka stolarska: zawsze niestandardowe (robione pod wymiar)
   const K = ufK(), L1 = K ? UF_KW : 992, len = Math.round(o.len * 10) / 10, stk = ufStack(Math.round(r.h)), base = stk[0];
   if (o.len0 || !(K ? Math.abs(base - UF_KH) < 1 : base === 2480 || base === 1984 || base === 2976)) return false;
   if (o.t === 'door' ? Math.abs(len - L1) >= 1 : !(Math.abs(len - L1) < 1 || Math.abs(len - L1 / 2) < 1)) return false;
@@ -9827,14 +9888,15 @@ function ufFpPaint(g, X, Y, s, st, F, o) {
     const hu = hue[kinds.indexOf(dk(p)) % hue.length], lp = p.lp || [p.w / 2, p.h / 2]; ufFpPath(g, X, Y, s, p); g.fillStyle = `hsla(${hu},85%,58%,.34)`; g.fill();
     if (grain) { g.save(); ufFpPath(g, X, Y, s, p); g.clip(); ufFpWave(g, X(p.x), Y(p.y), p.w * s, p.h * s, grain, s, (p.x * 0.011 + p.y * 0.017) % 6.28); g.restore(); }
     ufFpPath(g, X, Y, s, p); g.strokeStyle = `hsla(${hu},70%,38%,.9)`; g.setLineDash([5, 3]); g.stroke(); g.setLineDash([]);
-    if (p.w * s > 14 && p.h * s > 14) { g.fillStyle = `hsl(${hu},70%,26%)`; g.font = `700 ${fs}px ${F}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(kk.letter(p), X(p.x + lp[0]), Y(p.y + lp[1])); }
+    if (p.k !== 'P' && p.w * s > 14 && p.h * s > 14) { g.fillStyle = `hsl(${hu},70%,26%)`; g.font = `700 ${fs}px ${F}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(kk.letter(p), X(p.x + lp[0]), Y(p.y + lp[1])); }
   });
   if (s * ufFpb()[1] > 14) { g.fillStyle = 'rgba(120,90,50,.75)'; g.font = `700 ${fs}px ${F}`; g.textAlign = 'center'; g.textBaseline = 'middle'; fp.full.forEach(t => { g.fillText(fp.fullK || 'A', X(t.x + t.w / 2), Y(t.y + t.h / 2)); }); }
   [[fp.holes, '#fff', '#4a5568'], [fp.blank, '#fed7d7', '#c53030']].forEach(([list, fill, line]) => (list || []).forEach(p => {          // rozrys z ZWCAD: otwory i pola bez litery
     const lp = p.lp || [p.w / 2, p.h / 2]; ufFpPath(g, X, Y, s, p); g.fillStyle = fill; g.fill(); g.strokeStyle = line; g.setLineDash([3, 3]); g.stroke(); g.setLineDash([]);
-    if (p.w * s > 14 && p.h * s > 14) { g.fillStyle = line; g.font = `700 ${fs}px ${F}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(p.k || '?', X(p.x + lp[0]), Y(p.y + lp[1])); }
+    if (p.k !== 'P' && p.w * s > 14 && p.h * s > 14) { g.fillStyle = line; g.font = `700 ${fs}px ${F}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(p.k || '?', X(p.x + lp[0]), Y(p.y + lp[1])); }
   }));
   g.restore();
+  ufRampPaint(g, (x, y) => [X(x), Y(y)], st, F, fs, o && o.rampOut);
   return { fp, grain, kinds, dk, hue };
 }
 // widok z góry z rozrysem podłogi → canvas (dodatkowa wizka przy „Generuj 3D”, gdy na stoisku jest podłoga)
@@ -9847,7 +9909,7 @@ function ufRenderTop(W) {
   g.fillStyle = '#1a202c'; g.font = `700 44px ${F}`; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillText(`${sys} — rozrys podłogi, widok z góry`, M, 78);
   g.fillStyle = '#4a5568'; g.font = `400 24px ${F}`; g.fillText(`płyty ${lenPL(ufFpb()[0])} × ${lenPL(ufFpb()[1])} ${UNIT()}${ufFpTh() ? ' · grubość podłogi ' + lenPL(ufFpTh()) + ' ' + UNIT() : ''}${grain ? ' · ' + UF_GRAIN_TXT[grain] : ''}`, M, 114);
   g.fillStyle = '#fff'; g.fillRect(X(0), Y(0), st.L * s, st.D * s);
-  ufFpPaint(g, X, Y, s, st, F, { fs: 30 });
+  ufFpPaint(g, X, Y, s, st, F, { fs: 30, rampOut: 20 / s });          // krótka strzałka — pod spodem jest napis z wymiarem stoiska
   geo.parts.forEach(q => { g.fillStyle = q.op && q.op.t === 'door' ? '#ecc94b' : '#2d3748'; g.fillRect(X(q.x0), Y(q.y0), (q.x1 - q.x0) * s, (q.y1 - q.y0) * s); });
   [['n', 0, 0, st.L, 0], ['e', st.L, 0, st.L, st.D], ['s', 0, st.D, st.L, st.D], ['w', 0, 0, 0, st.D]].forEach(([k, x1, y1, x2, y2]) => {
     const open = !!st.open[k]; g.strokeStyle = open ? '#38a169' : '#718096'; g.lineWidth = open ? 5 : 2; g.setLineDash(open ? [14, 8] : []); g.beginPath(); g.moveTo(X(x1), Y(y1)); g.lineTo(X(x2), Y(y2)); g.stroke(); g.setLineDash([]);
@@ -11227,6 +11289,7 @@ function ufRender3D(o) {
   const flTh = ufFpOn() ? ufFpTh() : 0, polyF = ufPoly(), flp = polyF ? polyF.map(([x, y]) => rot(x, y)) : fl;          // grubość podłogi: bryła od poziomu zero w dół, ściany rosną od zera w górę
   const unTh = ufUnShow() ? ufUnTh() : 0;          // płyta podkładowa: warstwa pod podłogą
   flp.forEach(([x, y]) => { grow(x, y, 0); if (flTh + unTh) grow(x, y, -flTh - unTh); });
+  ufRamps(st).forEach(p => { const v = UF_RAMP_V[p.side]; grow(...rot(p.x + p.w / 2 - v[0] * (p.w / 2 + 450), p.y + p.h / 2 - v[1] * (p.h / 2 + 450)), 0); });          // miejsce na strzałkę podjazdu
   if (o.dims) { const ex = 900; [[-ex, -ex], [st.L + ex, -ex], [st.L + ex, st.D + ex], [-ex, st.D + ex]].forEach(([x, y]) => grow(...rot(x, y), 0)); } // miejsce na wymiary stoiska
   const M = pv ? 8 : 130, TOP = pv ? 8 : 150, BOT = pv ? 8 : 60, bw = mxX - mnX, bh = mxY - mnY;
   const zk = pv ? clamp(d.zoom || 1, 0.5, 8) : 1, s = Math.min((W - 2 * M) / bw, ((pv ? Math.round(418 * W / 572) : 1100) - TOP - BOT) / bh) * zk, H = pv ? Math.round(418 * W / 572) : Math.round(bh * s + TOP + BOT), CW = pv ? W : Math.max(900, Math.round(bw * s + 2 * M));
@@ -11249,6 +11312,7 @@ function ufRender3D(o) {
     g.strokeStyle = '#38a169'; g.lineWidth = pv ? 3 : 5; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke();
     if (!pv) { g.fillStyle = '#2f855a'; g.font = `700 16px Segoe UI, Arial, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('ALEJKA', (x1 + x2) / 2, (y1 + y2) / 2 + 18); }
   });
+  ufRampPaint(g, (x, y) => T(...rot(x, y), 0), st, 'Segoe UI, Arial, sans-serif', pv ? 11 : 22);
   // kolejność rysowania: dalsze (północ / zachód) przed bliższymi
   const n = boxes.length, before = Array.from({ length: n }, () => new Set()), eps = 1;
   for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if (i !== j) {
@@ -11786,7 +11850,9 @@ function ufProduction() {
     { const per = ufSheetPer(gr); if (fp.total && per) add(6, `Płyty ${ufSheetTxt()} ${UNIT()} na podłogę — całe`, `słoje wzdłuż dłuższego boku · formatek ${ufLen(BL)} × ${ufLen(BS)} z jednej płyty: ${per} · potrzeba formatek: ${fp.total} → płyt: ${ufSheets(fp)} (zapas formatek: ${ufSheets(fp) * per - fp.total})`, 'plain', ufSheets(fp)); }
     if (fp.total) add(6, `Razem płyt ${ufLen(BL)} × ${ufLen(BS)} do zamówienia`, `cięć: ${fp.cuts} · odpad ${numPL(Math.max(0, fp.waste) / 1e6)} m² (podłoga ${numPL(ufFloorArea() / 1e6)} m²)${grTxt}`, 'plain', fp.total);
     if (fp.cad) {          // rozrys z ZWCAD: otwory (nie cięte) i uwagi do rysunku
-      const op = new Map(); fp.holes.forEach(p => { const k = `${p.k} · ${ufLen(Math.max(p.w, p.h))} × ${ufLen(Math.min(p.w, p.h))}`; op.set(k, (op.get(k) || 0) + 1); });
+      const rp = new Map(); ufRamps(UF.d.stand).forEach(p => { const k = `${ufLen(Math.max(p.w, p.h))} × ${ufLen(Math.min(p.w, p.h))}|${p.side}`; rp.set(k, (rp.get(k) || 0) + 1); });
+      rp.forEach((n, k) => { const [dim, side] = k.split('|'); add(6, `Podjazd dla niepełnosprawnych (P) ${dim}`, `wjazd ${UF_RAMP_TXT[side]}`, 'plain', n); });
+      const op = new Map(); fp.holes.forEach(p => { if (p.k === 'P') return; const k = `${p.k} · ${ufLen(Math.max(p.w, p.h))} × ${ufLen(Math.min(p.w, p.h))}`; op.set(k, (op.get(k) || 0) + 1); });
       op.forEach((n, k) => add(6, `Otwór ${k}`, 'nie jest cięty z formatki', 'plain', n));
       fp.warn.forEach(w => { add(6, '⚠ Uwaga do rysunku', w, 'plain').val = '!'; });
     }
