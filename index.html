@@ -8656,7 +8656,9 @@ function orderLine(e) {
   }
   const parts = [hasDims(e) ? `${grossTxt(e)} ${UNIT()}` : 'wymiar do ustalenia', `${e.qty || 1} szt.`, orderTypeLabel(e) + (t.transfer ? ' + transfer' : '')];
   if (t.seg && e.seg && !wys) parts.push('tkanina obszyta płaską gumką pod profile, wymiar pliku to wymiar zewn. ramy aluminiowej');
-  if (e.wExpr) parts.push('szerokość: ' + wCalcTxt(e));
+  // K-Frame: sumy ścianek pod grafiką nie podajemy (drukarni niepotrzebna); EasyFrame i szerokości wpisane ręcznie — jak dotąd
+  const kfWall = !!(e.ufKey && S.project && S.project.ultraFrame && S.project.ultraFrame.sys === 'k');
+  if (e.wExpr && !kfWall) parts.push('szerokość: ' + wCalcTxt(e));
   if (isLbSeg(e) && backOf(e)) parts.push(`z wysłoną ${markOf(backOf(e))} (${backMatName(backOf(e))})`);
   if (e.backFor) { const lb = S.elements.find(x => x.id === e.backFor); if (lb) parts.push(`wysłona do lightboxa ${markOf(lb)}`); }
   if (needsSplit(e)) parts.push('dzielony (krótszy bok ponad 150 cm)');
