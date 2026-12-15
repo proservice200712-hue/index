@@ -10879,7 +10879,7 @@ function ufDragMove(e) {
   if (!dr.moved && Math.hypot(e.clientX - dr.cx, e.clientY - dr.cy) < 6) return;
   if (dr.kind === 'pan') { dr.moved = true; UF.vw = { s: dr.s, ox: dr.ox0 + e.clientX - dr.cx, oy: dr.oy0 + e.clientY - dr.cy }; ufDraw(); return; }
   const [wx, wy] = ufWorld(px, py);
-  if (dr.kind === 'svc') { const m = (UF.d.svc || []).find(x => x.id === dr.id); if (!m) return; if (!dr.moved) { dr.moved = true; ufPush(); } m.x = Math.round(wx / 10) * 10; m.y = Math.round(wy / 10) * 10; ufDraw(true); return; }
+  if (dr.kind === 'svc') { const m = (UF.d.svc || []).find(x => x.id === dr.id); if (!m) return; if (!dr.moved) { dr.moved = true; ufPush(); } const tx = Math.round(wx / 10) * 10, ty = Math.round(wy / 10) * 10; if (dr.part === 'box') { m.bx = tx; m.by = ty; } else { if (UF_SVC[m.t] && m.bx == null) { const c0 = ufCallPos(m); m.bx = c0[0]; m.by = c0[1]; } m.x = tx; m.y = ty; } ufDraw(true); return; }
   if (dr.kind === 'ecorner') { // ELTEX za narożnik: narożnik przyciąga się do narożników innych klocków i stoiska
     const p = ufFind(dr.id); if (!p) return;
     if (!dr.moved) { dr.moved = true; ufPush(); dr.o0 = { x: p.x, y: p.y, dir: p.dir, len: p.len, len0: p.len0 }; }
@@ -11047,8 +11047,8 @@ function ufPointer(e) {
   const ka = (UF.kar || []).find(a => Math.hypot(a.x - px, a.y - py) < 14);
   if (ka) { ufKMove(ka.dx, ka.dy, !e.shiftKey, e.ctrlKey); return; }
   if (UF.hit && Math.hypot(UF.hit.x - px, UF.hit.y - py) < 16) { ufRotate(true); return; }
-  { const sv = ufSvcAt(px, py);          // ikona przyłącza / lampka / punkt podwieszenia: zaznacz i przeciągaj
-    if (sv) { e.preventDefault(); UF.sel = null; UF.rot = false; UF.selSvc = sv.id; UF.drag = { kind: 'svc', id: sv.id, cx: e.clientX, cy: e.clientY, moved: false };
+  { const sh = ufSvcHit(px, py), sv = sh && sh.m;          // ikona przyłącza / lampka / punkt podwieszenia: zaznacz i przeciągaj (dymek: ramka albo grot strzałki)
+    if (sv) { e.preventDefault(); UF.sel = null; UF.rot = false; UF.selSvc = sv.id; UF.drag = { kind: 'svc', id: sv.id, part: sh.part, cx: e.clientX, cy: e.clientY, moved: false };
       document.addEventListener('pointermove', ufDragMove, true); document.addEventListener('pointerup', ufDragEnd, true); ufDraw(true); ufSyncBar(); return; } }
   // kropka w narożniku ramy ELTEX: przeciąganie za ten narożnik
   const ec = (UF.geo || ufGeom(UF.d)).parts.filter(q => ufCust(q.op) || (ufK() && q.op.id === UF.sel)).flatMap(q => ufCorners(q).map((c, ci) => ({ q, ci, c })))
@@ -11232,6 +11232,8 @@ const UF_SVC = { air: ['💨', 'Powietrze (AIR)', '#0e9fd8'], water: ['💧', 'W
 const UF_SVCN = { air: ['💨', 'Powietrze (AIR)'], water: ['💧', 'Woda'], power: ['⚡', 'Rozdzielnia'], hang: ['⊕', 'Punkt podwieszenia'], lampS: ['▮', 'Szufelka'], lampP: ['◉', 'Lampa punktowa'], lampH: ['☀', 'Halogen'], sockS: ['🔌', 'Gniazdo prądowe pojedyncze'], sockD: ['🔌', 'Gniazdo prądowe podwójne (x2)'] };
 const UF_OUT = [[0, 1], [-1, 0], [0, -1], [1, 0]];          // kierunek „od ścianki” szufelki: 0 = w dół planu, 1 = w lewo, 2 = w górę, 3 = w prawo
 const ufIsLamp = t => t === 'lampS' || t === 'lampP' || t === 'lampH';
+const ufRotT = t => t === 'lampS' || t === 'lampH' || t === 'sockS' || t === 'sockD';
+const ufHaloO = m => { if (m.o != null) return m.o; try { const f = ufNearFace(m.x, m.y, 700); return f ? f.o : 0; } catch (e) { return 0; } };
 const ufIsSock = t => t === 'sockS' || t === 'sockD';
 const ufHangDef = () => 3000;
 // gniazdko prądowe w widoku z góry: łuk przy ściance (łuk wypukły od ścianki), trzonek i kółko; podwójne z opisem x2
@@ -11280,6 +11282,7 @@ function ufLampSym(g, t, px, py, k, o) {
     g.fillStyle = '#f2e53a'; g.beginPath(); g.arc(0, 0, 115 * k, 0, 2 * Math.PI); g.fill(); g.stroke();
     g.lineWidth = Math.max(1.4, 20 * k); g.beginPath(); g.moveTo(-80 * k, -80 * k); g.lineTo(80 * k, 80 * k); g.moveTo(80 * k, -80 * k); g.lineTo(-80 * k, 80 * k); g.stroke();
   } else {
+    { const [ox, oy] = UF_OUT[(o || 0) % 4]; g.rotate(Math.atan2(-ox, oy)); }
     g.fillStyle = '#fff'; g.fillRect(-125 * k, -200 * k, 250 * k, 120 * k); g.strokeRect(-125 * k, -200 * k, 250 * k, 120 * k); g.strokeRect(-100 * k, -180 * k, 200 * k, 90 * k);   // uchwyt
     g.fillStyle = '#ebebeb'; g.fillRect(-170 * k, -90 * k, 340 * k, 190 * k); g.strokeRect(-170 * k, -90 * k, 340 * k, 190 * k);      // korpus
     g.fillStyle = '#dcdcdc'; g.fillRect(-65 * k, 100 * k, 130 * k, 30 * k); g.strokeRect(-65 * k, 100 * k, 130 * k, 30 * k);         // szyjka
@@ -11290,8 +11293,7 @@ function ufLampSym(g, t, px, py, k, o) {
 // kontur zajmowanego miejsca lampki w pikselach (do zaznaczania i klikania)
 function ufLampBox(t, px, py, k, o) {
   if (t === 'lampP') return { x: px - 120 * k, y: py - 120 * k, w: 240 * k, h: 240 * k };
-  if (t === 'lampH') return { x: px - 175 * k, y: py - 205 * k, w: 350 * k, h: 380 * k };
-  const [ox, oy] = UF_OUT[(o || 0) % 4], hw = ufIsSock(t) ? 140 : 100, ln = ufIsSock(t) ? 400 : 570, a = [[-hw, 0], [hw, 0], [-hw, ln], [hw, ln]].map(([v, u]) => [px + (v * -oy + u * ox) * k, py + (v * ox + u * oy) * k]);
+  const [ox, oy] = UF_OUT[(o || 0) % 4], hw = t === 'lampH' ? 175 : ufIsSock(t) ? 140 : 100, ln = ufIsSock(t) ? 400 : 570, a = t === 'lampH' ? [[-175, -205], [175, -205], [-175, 175], [175, 175]] : [[-hw, 0], [hw, 0], [-hw, ln], [hw, ln]].map(([v, u]) => [px + (v * -oy + u * ox) * k, py + (v * ox + u * oy) * k]);
   const xs = a.map(q => q[0]), ys = a.map(q => q[1]); return { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) };
 }
 const ufHLab = h => 'H' + String(fromMM(h)).replace('.', ',') + UNIT();
@@ -11321,37 +11323,45 @@ function ufSvcPaint(g, list, X, Y, S, hits, o = {}) {
   list = list || []; const s = (X(1000) - X(0)) / 1000, k = Math.max(s, 0.05), fs = o.fs || 11, F = 'Segoe UI, Arial, sans-serif';
   if (o.st) ufHangDims(g, list, X, Y, fs, o.st);
   list.forEach(m => {
-    const px = X(m.x), py = Y(m.y); let bb = null;
+    const px = X(m.x), py = Y(m.y); let bb = null, tip = null;
     if (UF_SVC[m.t]) {
-      const fl = m.fl ? -1 : 1, bx = fl > 0 ? px + S * 0.12 : px - S * 1.12, by = py - S * 1.5, lw = Math.max(1.2, S * 0.04), r = S * 0.12;
-      const t0 = fl > 0 ? bx + S * 0.14 : bx + S * 0.56, t1 = t0 + S * 0.30;
-      g.save(); g.lineJoin = 'round'; g.lineWidth = lw; g.strokeStyle = '#1a202c'; g.fillStyle = '#fff';
+      const [cwx, cwy] = ufCallPos(m), cxp = X(cwx), cyp = Y(cwy), bx = cxp - S / 2, by = cyp - S / 2, lw = Math.max(1.2, S * 0.04), r = S * 0.12;
+      const dx = px - cxp, dy = py - cyp, dl = Math.hypot(dx, dy) || 1, ux = dx / dl, uy = dy / dl, edge = (S / 2 + 1) / Math.max(Math.abs(ux), Math.abs(uy), 1e-6);
+      g.save(); g.lineJoin = 'round'; g.lineCap = 'round';
+      if (dl > edge + 4) {          // strzałka-odnośnik od ramki do punktu (grot w punkcie, do którego liczy się wymiar)
+        const hd = Math.max(8, S * 0.3), x1 = cxp + ux * edge, y1 = cyp + uy * edge, x2 = px - ux * hd * 0.8, y2 = py - uy * hd * 0.8;
+        g.strokeStyle = '#1a202c'; g.fillStyle = '#1a202c'; g.lineWidth = Math.max(1.5, S * 0.055); g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke();
+        g.beginPath(); g.moveTo(px, py); g.lineTo(px - ux * hd - uy * hd * 0.4, py - uy * hd + ux * hd * 0.4); g.lineTo(px - ux * hd + uy * hd * 0.4, py - uy * hd - ux * hd * 0.4); g.closePath(); g.fill();
+      }
+      g.lineWidth = lw; g.strokeStyle = '#1a202c'; g.fillStyle = '#fff';
       g.shadowColor = 'rgba(0,0,0,.35)'; g.shadowBlur = S * 0.14; g.shadowOffsetX = S * 0.05; g.shadowOffsetY = S * 0.08;
-      g.beginPath(); g.moveTo(t0, by + S); g.lineTo(px, py); g.lineTo(t1, by + S); g.closePath(); g.fill(); g.stroke();          // wskaźnik do punktu
       g.beginPath(); g.moveTo(bx + r, by); g.arcTo(bx + S, by, bx + S, by + S, r); g.arcTo(bx + S, by + S, bx, by + S, r); g.arcTo(bx, by + S, bx, by, r); g.arcTo(bx, by, bx + S, by, r); g.closePath(); g.fill(); g.stroke();
-      g.shadowColor = 'transparent'; g.strokeStyle = '#fff'; g.lineWidth = lw + 1.5; g.beginPath(); g.moveTo(t0 + lw, by + S); g.lineTo(t1 - lw, by + S); g.stroke();          // połączenie ramki ze wskaźnikiem bez kreski
       g.restore();
       ufSvcGlyph(g, m.t, bx, by, S);
       const cs = Math.max(9, S * 0.34), cap = { air: 'AIR', water: 'WATER', power: 'POWER' }[m.t];          // podpis nad ikonką
       g.save(); g.font = `800 ${cs}px ${F}`; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.lineJoin = 'round'; g.lineWidth = Math.max(3, cs * 0.3); g.strokeStyle = '#fff'; g.strokeText(cap, bx + S / 2, by - 4); g.fillStyle = '#1a202c'; g.fillText(cap, bx + S / 2, by - 4); g.restore();
-      bb = { x: Math.min(bx, px) - 2, y: by - cs - 8, w: S + Math.abs(px - bx) + 4, h: S * 1.5 + cs + 10 };
+      bb = { part: 'box', x: bx - 2, y: by - cs - 8, w: S + 4, h: S + cs + 10 }; tip = { part: 'tip', x: px - 9, y: py - 9, w: 18, h: 18 };
     } else if (m.t === 'hang') {
       const R = Math.max(8, 90 * s); ufHangSym(g, px, py, R);
       g.save(); g.font = `700 ${fs}px ${F}`; const tx = ufHLab(m.h == null ? ufHangDef() : m.h), w = g.measureText(tx).width + 6;
       g.fillStyle = 'rgba(255,255,255,.92)'; g.fillRect(px + R * 1.1, py - R * 1.1 - fs - 2, w, fs + 4); g.fillStyle = '#276a07'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(tx, px + R * 1.1 + 3, py - R * 1.1 - fs / 2); g.restore();
       bb = { x: px - R * 1.8, y: py - R * 1.8, w: R * 3.6, h: R * 3.6 };
-    } else if (ufIsLamp(m.t)) { ufLampSym(g, m.t, px, py, k, m.o); bb = ufLampBox(m.t, px, py, k, m.o); }
+    } else if (ufIsLamp(m.t)) { const oo = m.t === 'lampH' ? ufHaloO(m) : m.o; ufLampSym(g, m.t, px, py, k, oo); bb = ufLampBox(m.t, px, py, k, oo); }
     else if (ufIsSock(m.t)) { ufSockSym(g, m.t, px, py, k, m.o); bb = ufLampBox(m.t, px, py, k, m.o); }
     else return;
     if (o.sel && m.id === o.sel) { g.save(); g.strokeStyle = '#3182ce'; g.lineWidth = 2; g.setLineDash([5, 3]); g.strokeRect(bb.x - 3, bb.y - 3, bb.w + 6, bb.h + 6); g.restore(); }
-    if (hits) hits.push({ id: m.id, ...bb });
+    if (tip && o.sel && m.id === o.sel) { g.save(); g.strokeStyle = '#3182ce'; g.lineWidth = 2; g.beginPath(); g.arc(px, py, 8, 0, 2 * Math.PI); g.stroke(); g.restore(); }
+    if (hits) { hits.push({ id: m.id, ...bb }); if (tip) hits.push({ id: m.id, ...tip }); }
   });
 }
-const ufSvcAt = (px, py) => { const h = (UF.svcHits || []).slice().reverse().find(q => px >= q.x && px <= q.x + q.w && py >= q.y && py <= q.y + q.h); return h ? (UF.d.svc || []).find(m => m.id === h.id) || null : null; };
+// położenie ramki dymka (środek, mm); starsze dymki bez zapisanej ramki dostają domyślne przesunięcie od punktu
+const ufCallPos = m => m.bx != null ? [m.bx, m.by] : [m.x + (m.fl ? -450 : 450), m.y - 550];
+const ufSvcHit = (px, py) => { const h = (UF.svcHits || []).slice().reverse().find(q => px >= q.x && px <= q.x + q.w && py >= q.y && py <= q.y + q.h); const m = h ? (UF.d.svc || []).find(x => x.id === h.id) : null; return m ? { m, part: h.part || 'all' } : null; };
+const ufSvcAt = (px, py) => { const h = ufSvcHit(px, py); return h ? h.m : null; };
 // najbliższe lico ścianki (do przyklejenia szufelki): { x, y, o } albo null
 function ufNearFace(wx, wy, maxD) {
   let best = null, bd = maxD;
-  ufGeom(UF.d).faces.forEach(fc => {
+  (UF.geo || ufGeom(UF.d)).faces.forEach(fc => {
     const hz = fc.ori === 0, u = hz ? wx : wy, v = hz ? wy : wx; if (u < fc.a - 80 || u > fc.b + 80) return;
     const dv = (v - fc.f) * fc.inn; if (dv < -80 || dv > bd) return;
     bd = Math.max(dv, 0); best = { x: hz ? wx : fc.f, y: hz ? fc.f : wy, o: hz ? (fc.inn > 0 ? 0 : 2) : (fc.inn > 0 ? 3 : 1) };
@@ -11361,6 +11371,8 @@ function ufNearFace(wx, wy, maxD) {
 function ufSvcAdd(k, wx, wy) {
   ufPush(); const m = { id: ufUid(), t: k, x: Math.round(wx), y: Math.round(wy) };
   if (k === 'hang') m.h = ufHangDef();
+  if (UF_SVC[k]) { m.bx = m.x + 450; m.by = m.y - 550; }
+  if (k === 'lampH') { const f = ufNearFace(wx, wy, 700); m.o = f ? f.o : 0; }
   if (k === 'lampS' || ufIsSock(k)) { const f = ufNearFace(wx, wy, 600); if (f) { m.x = Math.round(f.x); m.y = Math.round(f.y); m.o = f.o; } else m.o = 0; }
   (UF.d.svc = UF.d.svc || []).push(m); UF.sel = null; UF.rot = false; UF.selSvc = m.id; closeMarkMenu(); ufChanged();
 }
@@ -11371,7 +11383,7 @@ function ufLampsAuto() {
     const hz = fc.ori === 0, len = fc.b - fc.a, o = hz ? (fc.inn > 0 ? 0 : 2) : (fc.inn > 0 ? 3 : 1); if (len < 150) return;
     const at = (u, v) => hz ? [u, fc.f + fc.inn * v] : [fc.f + fc.inn * v, u];
     if (len >= 900) { const n = Math.max(1, Math.round(len / 1000)), step = len / n; for (let i = 0; i < n; i++) { const [x, y] = at(fc.a + step * (i + 0.5), 0); out.push({ id: ufUid(), t: 'lampS', x: Math.round(x), y: Math.round(y), o, auto: 1 }); } }
-    [fc.a + 150, fc.b - 150].forEach(u => { const [x, y] = at(u, 230); if (!halo.some(q => Math.hypot(q[0] - x, q[1] - y) < 450)) { halo.push([x, y]); out.push({ id: ufUid(), t: 'lampH', x: Math.round(x), y: Math.round(y), auto: 1 }); } });
+    [fc.a + 150, fc.b - 150].forEach(u => { const [x, y] = at(u, 230); if (!halo.some(q => Math.hypot(q[0] - x, q[1] - y) < 450)) { halo.push([x, y]); out.push({ id: ufUid(), t: 'lampH', x: Math.round(x), y: Math.round(y), o, auto: 1 }); } });
   });
   if (!out.length) return toast('Brak ścianek, na których można rozmieścić lampki', 'error', 3500);
   ufPush(); d.svc = (d.svc || []).filter(m => !(ufIsLamp(m.t) && m.auto)).concat(out); UF.selSvc = null; ufChanged();
@@ -11383,10 +11395,12 @@ function ufSvcKey(e, k) {
   const m = (UF.d.svc || []).find(x => x.id === UF.selSvc); if (!m) { UF.selSvc = null; return false; }
   if (/^Arrow(Left|Right|Up|Down)$/.test(k)) {
     const st = (Number(UF.step) || UF_STEP) * (e.ctrlKey ? 10 : 1); ufPush();
-    m.x = Math.round((m.x + (k === 'ArrowLeft' ? -st : k === 'ArrowRight' ? st : 0)) * 100) / 100; m.y = Math.round((m.y + (k === 'ArrowUp' ? -st : k === 'ArrowDown' ? st : 0)) * 100) / 100; ufChanged(); return true;
+    const ddx = k === 'ArrowLeft' ? -st : k === 'ArrowRight' ? st : 0, ddy = k === 'ArrowUp' ? -st : k === 'ArrowDown' ? st : 0;
+    if (UF_SVC[m.t] && m.bx == null) { const c0 = ufCallPos(m); m.bx = c0[0]; m.by = c0[1]; }
+    m.x = Math.round((m.x + ddx) * 100) / 100; m.y = Math.round((m.y + ddy) * 100) / 100; if (m.bx != null) { m.bx = Math.round((m.bx + ddx) * 100) / 100; m.by = Math.round((m.by + ddy) * 100) / 100; } ufChanged(); return true;
   }
   if (k === 'Backspace' || k === 'Delete') { ufPush(); UF.d.svc = UF.d.svc.filter(x => x !== m); UF.selSvc = null; ufChanged(); return true; }
-  if ((k === 'r' || k === 'R') && (m.t === 'lampS' || ufIsSock(m.t))) { ufPush(); m.o = ((m.o || 0) + (e.shiftKey ? 3 : 1)) % 4; ufChanged(); return true; }
+  if ((k === 'r' || k === 'R') && ufRotT(m.t)) { ufPush(); m.o = ((m.t === 'lampH' ? ufHaloO(m) : (m.o || 0)) + (e.shiftKey ? 3 : 1)) % 4; ufChanged(); return true; }
   return false;
 }
 // przyciski „dodaj w tym miejscu” doklejone do menu prawego klawisza
@@ -11413,9 +11427,9 @@ function ufSvcEditMenu(e, sv) {
     const cx = sv.x < st.L / 2 ? 0 : st.L, cy = sv.y < st.D / 2 ? 0 : st.D, inp = (k, lab, v) => `<div style="display:flex;align-items:center;gap:6px;padding:3px 10px"><span style="min-width:96px">${lab}</span><input type="text" inputmode="decimal" data-hf="${k}" value="${numIn(fromMM(v))}" style="width:72px;padding:3px 6px;font-weight:700;text-align:center"> ${UNIT()}</div>`;
     h += inp('h', 'wysokość H', sv.h == null ? ufHangDef() : sv.h) + `<div class="hint" style="padding:4px 10px 0">od narożnika ${cy === 0 ? 'górnego' : 'dolnego'} ${cx === 0 ? 'lewego' : 'prawego'}:</div>` + inp('x', 'w poziomie', Math.abs(sv.x - cx)) + inp('y', 'w pionie', Math.abs(sv.y - cy))
       + '<div style="padding:4px 10px 6px"><button type="button" data-hok="1">✓ Zatwierdź</button></div><div class="hint" style="padding:0 10px 6px">strzałki na klawiaturze przesuwają punkt o „Krok strzałek”</div>';
-  } else h += '<div class="hint" style="padding:2px 10px 4px">strzałki na klawiaturze przesuwają ikonę o „Krok strzałek”; można ją też przeciągnąć</div>';
-  if (sv.t === 'lampS' || ufIsSock(sv.t)) h += '<button type="button" data-srot="1">↻ Obróć o 90° (R)</button>';
-  if (UF_SVC[sv.t]) h += '<button type="button" data-sfl="1">↔ Ramka po drugiej stronie punktu</button>';
+  } else h += '<div class="hint" style="padding:2px 10px 4px">strzałki przesuwają ramkę razem ze strzałką o „Krok strzałek”; przeciągnij ramkę albo grot strzałki (grot = punkt, od którego liczy się wymiar)</div>';
+  if (ufRotT(sv.t)) h += '<button type="button" data-srot="1">↻ Obróć o 90° (R)</button>';
+  if (UF_SVC[sv.t]) h += '<button type="button" data-sfl="1">↔ Ramka po drugiej stronie strzałki</button>';
   if (sv.t === 'hang' || UF_SVC[sv.t] || ufIsSock(sv.t)) h += `<button type="button" data-sdim="1">${sv.nodim ? '↺ Przywróć wymiar' : '✂ Usuń wymiar'}</button>`;
   h += '<div class="mm-sep"></div><button type="button" class="mm-del" data-sdel="1">🗑 Usuń</button>';
   if (ufIsLamp(sv.t)) h += '<button type="button" class="mm-del" data-ldel="1">🗑 Usuń wszystkie lampki</button>';
@@ -11423,8 +11437,8 @@ function ufSvcEditMenu(e, sv) {
   m.style.left = clamp(e.clientX, 6, innerWidth - rc.width - 6) + 'px'; m.style.top = clamp(e.clientY, 6, innerHeight - rc.height - 6) + 'px';
   setTimeout(() => document.addEventListener('pointerdown', ev => { if (!m.contains(ev.target)) closeMarkMenu(); }, { once: true, capture: true }), 0);
   const q = sel => m.querySelector(sel);
-  if (q('[data-sfl]')) q('[data-sfl]').onclick = () => { ufPush(); sv.fl = sv.fl ? 0 : 1; closeMarkMenu(); ufChanged(); };
-  if (q('[data-srot]')) q('[data-srot]').onclick = () => { ufPush(); sv.o = ((sv.o || 0) + 1) % 4; closeMarkMenu(); ufChanged(); };
+  if (q('[data-sfl]')) q('[data-sfl]').onclick = () => { ufPush(); const c0 = ufCallPos(sv); sv.bx = 2 * sv.x - c0[0]; sv.by = c0[1]; closeMarkMenu(); ufChanged(); };
+  if (q('[data-srot]')) q('[data-srot]').onclick = () => { ufPush(); sv.o = ((sv.t === 'lampH' ? ufHaloO(sv) : (sv.o || 0)) + 1) % 4; closeMarkMenu(); ufChanged(); };
   if (q('[data-ldel]')) q('[data-ldel]').onclick = ufLampsClear;
   if (q('[data-sdim]')) q('[data-sdim]').onclick = () => { ufPush(); if (sv.nodim) delete sv.nodim; else sv.nodim = 1; closeMarkMenu(); ufChanged(); };
   q('[data-sdel]').onclick = () => { ufPush(); UF.d.svc = UF.d.svc.filter(x => x !== sv); UF.selSvc = null; closeMarkMenu(); ufChanged(); };
