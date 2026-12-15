@@ -9921,6 +9921,7 @@ function ufRenderTop(W) {
   g.fillStyle = '#fff'; g.fillRect(X(0), Y(0), st.L * s, st.D * s);
   ufFpPaint(g, X, Y, s, st, F, { fs: 30, rampOut: 20 / s });          // krótka strzałka — pod spodem jest napis z wymiarem stoiska
   geo.parts.forEach(q => { g.fillStyle = q.op && q.op.t === 'door' ? '#ecc94b' : '#2d3748'; g.fillRect(X(q.x0), Y(q.y0), (q.x1 - q.x0) * s, (q.y1 - q.y0) * s); });
+  ufSvcPaint(g, d.svc, X, Y, 64, null);          // przyłącza na rysunku podłogi
   [['n', 0, 0, st.L, 0], ['e', st.L, 0, st.L, st.D], ['s', 0, st.D, st.L, st.D], ['w', 0, 0, 0, st.D]].forEach(([k, x1, y1, x2, y2]) => {
     const open = !!st.open[k]; g.strokeStyle = open ? '#38a169' : '#718096'; g.lineWidth = open ? 5 : 2; g.setLineDash(open ? [14, 8] : []); g.beginPath(); g.moveTo(X(x1), Y(y1)); g.lineTo(X(x2), Y(y2)); g.stroke(); g.setLineDash([]);
   });
@@ -10790,6 +10791,7 @@ function ufDraw(light) {
   UF.kar = [];          // zielone strzałki przesuwania ukryte — ścianki przesuwa się strzałkami na klawiaturze (ufKMove)
   ufEdgeBtns(g, X, Y, s, F);
   ufSkPaint(g, X, Y, s, F);
+  UF.svcHits = []; ufSvcPaint(g, d.svc, X, Y, 30, UF.svcHits);          // ikony przyłączy (powietrze, woda, rozdzielnia)
   if (!d.pieces.length) {
     g.fillStyle = '#718096'; g.font = `600 14px ${F}`; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.fillText(UF.skOn ? 'Rysuj: przeciągnij, aby narysować ścianę (zielona) lub drzwi (żółta) — prawy klawisz na kresce usuwa ją, środkowy przycisk przesuwa widok' : 'Przeciągnij ikonę modułu na plan — klocki styczne same się sklejają w ściankę', W / 2, Math.max(24, Y(st.D) + 32));
@@ -11178,7 +11180,7 @@ function ufSetRunLen(o, total) {
 }
 function ufWallMenu(e, wx, wy, tol) {
   const q = (UF.geo || ufGeom(UF.d)).parts.find(q => q.op.t === 'w' && wx >= q.x0 - tol && wx <= q.x1 + tol && wy >= q.y0 - tol && wy <= q.y1 + tol);
-  if (!q) return;
+  if (!q) return ufSvcMenu(e, wx, wy);          // puste miejsce: ikony przyłączy
   const o = q.op; UF.sel = o.id; UF.rot = false; ufDraw(); ufSyncBar();
   const full = o.len0 || o.len, K = ufK(), drzwiOk = !(K ? full < UF_KDW + 40 : Math.abs(full - 992) > 1);
   const runN = q.run ? q.run.ops.filter(p2 => p2.t !== 'post').length : 0, runLen = q.run ? ufRunSpan(q.run, (o.dir & 1) === 0) : 0;
@@ -11188,7 +11190,7 @@ function ufWallMenu(e, wx, wy, tol) {
     <div style="display:flex;align-items:center;gap:6px;padding:4px 10px 6px"><span>szerokość</span><input type="text" inputmode="decimal" data-wl value="${numIn(fromMM(o.len))}" style="width:72px;padding:3px 6px;font-weight:700;text-align:center" title="Nowa szerokość ścianki — Enter zatwierdza. Początek ścianki stoi, kolejne ścianki tej ściany przesuwają się."><span>${UNIT()}</span><button type="button" data-wlok class="btn btn-sm">OK</button></div>`
     + (runN > 1 ? `<div style="display:flex;align-items:center;gap:6px;padding:0 10px 6px"><span>cała ściana</span><input type="text" inputmode="decimal" data-wr value="${numIn(fromMM(Math.round(runLen * 10) / 10))}" style="width:72px;padding:3px 6px;font-weight:700;text-align:center" title="Długość całej ściany (${runN} segmenty razem) — różnica trafia do zaznaczonego segmentu; Enter zatwierdza. Można wpisać działanie albo +10 / -5."><span>${UNIT()}</span><button type="button" data-wrok class="btn btn-sm">OK</button></div>` : '')
     + (opts.length ? '<div class="mm-sep"></div><div class="mm-h">zamień na:</div>' + opts.map(([k, v]) => `<button type="button" data-wd="${k}">🚪 ${v}</button>`).join('') : `<div class="hint" style="padding:2px 10px 6px">${K ? `drzwi: moduł min. ${lenPL(UF_KDW + 40)} ${UNIT()}` : `drzwi tylko z modułu ${lenPL(992)} ${UNIT()}`}</div>`);
-  document.body.appendChild(m);
+  document.body.appendChild(m); ufSvcAppend(m, wx, wy);
   // szerokość można wpisać jako działanie: 83,9+10 · 90-6,1 · 2*45 — albo względnie od obecnej: +10 / -5 (dodaje / odejmuje od widocznej wartości)
   // pola: „szerokość” = ten segment, „cała ściana” = długość wszystkich sklejonych segmentów razem (różnica trafia do zaznaczonego segmentu)
   const wire = (inp, okBtn, apply) => {
@@ -11218,6 +11220,61 @@ function ufMeasAt(px, py) {
   const l = (UF.measLines || []).find(q => { const dx = q.bx - q.ax, dy = q.by - q.ay, l2 = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((px - q.ax) * dx + (py - q.ay) * dy) / l2)); return Math.hypot(q.ax + t * dx - px, q.ay + t * dy - py) < 7; });
   return l ? l.i : -1;
 }
+// ---------- przyłącza na stoisku: ikonki powietrze / woda / rozdzielnia (prawy klawisz na planie) — widać je na planie i na rysunkach technicznych ----------
+const UF_SVC = { air: ['💨', 'Powietrze (AIR)', '#0e9fd8'], water: ['💧', 'Woda', '#0e9fd8'], power: ['⚡', 'Rozdzielnia', '#e0301e'] };
+function ufSvcGlyph(g, k, bx, by, S) {          // znak w ramce bx, by, S × S
+  const c = UF_SVC[k][2], u = v => v * S / 100;
+  g.save(); g.fillStyle = c; g.strokeStyle = c; g.shadowColor = 'transparent';
+  if (k === 'air') { g.font = `800 ${S * 0.40}px Arial, Helvetica, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('AIR', bx + S / 2, by + S / 2 + S * 0.02); }
+  else if (k === 'water') {
+    g.fillRect(bx + u(24), by + u(18), u(34), u(7)); g.fillRect(bx + u(37), by + u(25), u(8), u(10));           // pokrętło i trzpień
+    g.fillRect(bx + u(12), by + u(35), u(10), u(21)); g.fillRect(bx + u(20), by + u(38), u(52), u(13));           // kołnierz i rura
+    g.beginPath(); g.moveTo(bx + u(58), by + u(38)); g.lineTo(bx + u(76), by + u(38)); g.lineTo(bx + u(76), by + u(51)); g.lineTo(bx + u(72), by + u(63)); g.lineTo(bx + u(60), by + u(63)); g.lineTo(bx + u(60), by + u(51)); g.closePath(); g.fill();   // wylewka
+    g.beginPath(); g.moveTo(bx + u(66), by + u(70)); g.bezierCurveTo(bx + u(75), by + u(80), bx + u(75), by + u(91), bx + u(66), by + u(91)); g.bezierCurveTo(bx + u(57), by + u(91), bx + u(57), by + u(80), bx + u(66), by + u(70)); g.fill();   // kropla
+  } else {
+    g.beginPath(); [[.62, .07], [.30, .55], [.49, .55], [.38, .94], [.76, .40], [.55, .40], [.68, .07]].forEach(([x, y], i) => i ? g.lineTo(bx + x * S, by + y * S) : g.moveTo(bx + x * S, by + y * S)); g.closePath(); g.fill();   // piorun
+  }
+  g.restore();
+}
+// list: elementy { id, t, x, y, fl } w mm; X, Y: mm → piksele; S: bok ramki w px; hits: tablica na obszary kliknięć (albo null)
+function ufSvcPaint(g, list, X, Y, S, hits) {
+  (list || []).forEach(m => {
+    if (!UF_SVC[m.t]) return;
+    const px = X(m.x), py = Y(m.y), fl = m.fl ? -1 : 1, bx = fl > 0 ? px + S * 0.12 : px - S * 1.12, by = py - S * 1.5, lw = Math.max(1.2, S * 0.04), r = S * 0.12;
+    const t0 = fl > 0 ? bx + S * 0.14 : bx + S * 0.56, t1 = t0 + S * 0.30;
+    g.save(); g.lineJoin = 'round'; g.lineWidth = lw; g.strokeStyle = '#1a202c'; g.fillStyle = '#fff';
+    g.shadowColor = 'rgba(0,0,0,.35)'; g.shadowBlur = S * 0.14; g.shadowOffsetX = S * 0.05; g.shadowOffsetY = S * 0.08;
+    g.beginPath(); g.moveTo(t0, by + S); g.lineTo(px, py); g.lineTo(t1, by + S); g.closePath(); g.fill(); g.stroke();          // wskaźnik do punktu
+    g.beginPath(); g.moveTo(bx + r, by); g.arcTo(bx + S, by, bx + S, by + S, r); g.arcTo(bx + S, by + S, bx, by + S, r); g.arcTo(bx, by + S, bx, by, r); g.arcTo(bx, by, bx + S, by, r); g.closePath(); g.fill(); g.stroke();
+    g.shadowColor = 'transparent'; g.strokeStyle = '#fff'; g.lineWidth = lw + 1.5; g.beginPath(); g.moveTo(t0 + lw, by + S); g.lineTo(t1 - lw, by + S); g.stroke();          // połączenie ramki ze wskaźnikiem bez kreski
+    g.restore();
+    ufSvcGlyph(g, m.t, bx, by, S);
+    if (hits) hits.push({ id: m.id, x: Math.min(bx, px) - 2, y: by - 2, w: S + Math.abs(px - bx) + 4, h: S * 1.5 + 4 });
+  });
+}
+const ufSvcAt = (px, py) => { const h = (UF.svcHits || []).slice().reverse().find(q => px >= q.x && px <= q.x + q.w && py >= q.y && py <= q.y + q.h); return h ? (UF.d.svc || []).find(m => m.id === h.id) || null : null; };
+function ufSvcAdd(k, wx, wy) { ufPush(); (UF.d.svc = UF.d.svc || []).push({ id: ufUid(), t: k, x: Math.round(wx), y: Math.round(wy) }); closeMarkMenu(); ufChanged(); }
+// przyciski „dodaj ikonę w tym miejscu” doklejone do menu prawego klawisza
+function ufSvcAppend(m, wx, wy) {
+  m.insertAdjacentHTML('beforeend', '<div class="mm-sep"></div><div class="mm-h">dodaj ikonę w tym miejscu</div>' + Object.entries(UF_SVC).map(([k, v]) => `<button type="button" data-svc="${k}">${v[0]} ${v[1]}</button>`).join(''));
+  m.querySelectorAll('[data-svc]').forEach(b => b.onclick = () => ufSvcAdd(b.dataset.svc, wx, wy));
+}
+function ufSvcMenu(e, wx, wy) {
+  const m = document.createElement('div'); m.className = 'menu mark-menu'; m.innerHTML = '<div class="mm-h">Przyłącza</div>';
+  ufSvcAppend(m, wx, wy); m.querySelector('.mm-sep').remove();
+  document.body.appendChild(m); const rc = m.getBoundingClientRect();
+  m.style.left = clamp(e.clientX, 6, innerWidth - rc.width - 6) + 'px'; m.style.top = clamp(e.clientY, 6, innerHeight - rc.height - 6) + 'px';
+  setTimeout(() => document.addEventListener('pointerdown', ev => { if (!m.contains(ev.target)) closeMarkMenu(); }, { once: true, capture: true }), 0);
+}
+function ufSvcEditMenu(e, sv) {
+  const m = document.createElement('div'); m.className = 'menu mark-menu';
+  m.innerHTML = `<div class="mm-h">${UF_SVC[sv.t][0]} ${UF_SVC[sv.t][1]}</div><button type="button" data-sfl="1">↔ Ramka po drugiej stronie punktu</button><div class="mm-sep"></div><button type="button" class="mm-del" data-sdel="1">🗑 Usuń ikonę</button>`;
+  document.body.appendChild(m); const rc = m.getBoundingClientRect();
+  m.style.left = clamp(e.clientX, 6, innerWidth - rc.width - 6) + 'px'; m.style.top = clamp(e.clientY, 6, innerHeight - rc.height - 6) + 'px';
+  setTimeout(() => document.addEventListener('pointerdown', ev => { if (!m.contains(ev.target)) closeMarkMenu(); }, { once: true, capture: true }), 0);
+  m.querySelector('[data-sfl]').onclick = () => { ufPush(); sv.fl = sv.fl ? 0 : 1; closeMarkMenu(); ufChanged(); };
+  m.querySelector('[data-sdel]').onclick = () => { ufPush(); UF.d.svc = UF.d.svc.filter(x => x !== sv); closeMarkMenu(); ufChanged(); };
+}
 function ufContext(e) {
   e.preventDefault(); closeMarkMenu();
   { const [cx0, cy0] = ufCanvasPos(e), mi = ufMeasAt(cx0, cy0);
@@ -11231,6 +11288,7 @@ function ufContext(e) {
       return; } }
   if (UF.skOn) return ufSkContext(e);
   const [px, py] = ufCanvasPos(e), [wx, wy] = ufWorld(px, py), tol = 6 / UF.tr.s;
+  { const sv = ufSvcAt(px, py); if (sv) return ufSvcEditMenu(e, sv); }          // PPM na ikonie przyłącza
   const rm = ufRoomAt(px, py); if (rm) return ufRoomMenu(e, rm);
   const qe = (UF.geo || ufGeom(UF.d)).parts.find(q => ufCust(q.op) && wx >= q.x0 - tol && wx <= q.x1 + tol && wy >= q.y0 - tol && wy <= q.y1 + tol);
   if (qe) { UF.sel = qe.op.id; UF.rot = false; ufDraw(); ufSyncBar(); return ufEltexDialog(qe.op, false); }   // PPM na ramie ELTEX: wymiary
@@ -11244,7 +11302,7 @@ function ufContext(e) {
     ${row('bul', 'n', 'drzwi bez bulaja', o.bul || 'n')}${row('bul', 'y', 'drzwi z bulajem (okno Ø 30 cm)', o.bul || 'n')}<div class="mm-sep"></div>
     ${row('hinge', 'l', 'zawiasy po lewej', o.hinge || 'l')}${row('hinge', 'r', 'zawiasy po prawej', o.hinge || 'l')}<div class="mm-sep"></div>
     ${row('swing', 'in', 'otwierane do środka', o.swing || 'in')}${row('swing', 'out', 'otwierane na zewnątrz', o.swing || 'in')}`;
-  document.body.appendChild(m);
+  document.body.appendChild(m); ufSvcAppend(m, wx, wy);
   const rc = m.getBoundingClientRect();
   m.style.left = clamp(e.clientX, 6, innerWidth - rc.width - 6) + 'px'; m.style.top = clamp(e.clientY, 6, innerHeight - rc.height - 6) + 'px';
   setTimeout(() => document.addEventListener('pointerdown', ev => { if (!m.contains(ev.target)) closeMarkMenu(); }, { once: true, capture: true }), 0);
@@ -11954,6 +12012,7 @@ function ufTechRender() {
       dim([X(m.ax), Y(m.ay)], [X(m.bx), Y(m.by)], -dy / len, dx / len, 0, num(len) + (diag ? ` (${num(Math.abs(dx))} × ${num(Math.abs(dy))})` : ''), '#d53f8c', 22); });
     // wymiary całkowite: długość i głębokość stoiska
     dim([X(0), Y(0)], [X(L), Y(0)], 0, -1, 135, `${num(L)}`, '#1a202c', 28); dim([X(0), Y(0)], [X(0), Y(D)], -1, 0, 135, `${num(D)}`, '#1a202c', 28);
+    ufSvcPaint(g, d.svc, X, Y, 96, null);          // przyłącza: powietrze, woda, rozdzielnia
     txt('zielony — pojedyncze ścianki (moduły) · niebieski — długość lica × wysokość (jak na planie) · czarny — wymiary stoiska' + ((d.meas || []).length ? ' · różowy — pomiary miarką' : ''), bx + 18, by + bh - 18, 20, '#4a5568', 'left', 'middle', 500);
   }
   // ---------- FRONT i BOK (rzuty ścianek od alejki) ----------
