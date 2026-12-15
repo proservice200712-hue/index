@@ -1247,7 +1247,7 @@
       <div id="drop-hint" class="hidden">Upuść, aby dodać wizki</div>
       <div id="uf-pane" class="hidden">
         <div class="uf-bar">
-          <span class="uf-grp"><button type="button" id="uf-prod" title="Produkcja: zestawienie użytych ścianek — formatki standardowe, połówki, dostawki i ścianki nietypowe, z podziałem na obite jednostronnie / dwustronnie">🏭 Produkcja</button><button type="button" id="uf-tech" class="hidden" title="Rys-tech: rysunek techniczny z siatką i wymiarami — widok z góry (duży), front i bok od alejki. Do pobrania jako PNG albo do wydruku.">📐 Rys-tech</button><button type="button" id="uf-lamps" title="Rozmieść lampki automatycznie: szufelki na każdej ściance co ok. 1,2 m, halogeny wewnątrz stoiska na końcach i w narożnikach ścianek (ręcznie dodane lampki zostają). Pojedyncze lampki, punkty podwieszenia i przyłącza — prawy klawisz na planie.">💡 Lampki</button><button type="button" id="uf-max" class="hidden" title="Eksport do 3ds Max (administrator): plik .index3d (ścianki, drzwi, podłoga, płaszczyzny grafik z UV i adresami tekstur). W Maxie: ikona „INDEX 3D” (skrypt Zainstaluj_INDEX3D.ms) wczytuje model i nakłada tekstury na sloty materiałów.">⬇ 3ds Max</button><button type="button" id="uf-zwcad" title="ZWCad-IN: wczytaj rozrys podłogi narysowany w ZWCAD (polecenie DOINDEX) — staje się podłogą w edytorze, a „Produkcja” liczy formatki">ZWCad-IN</button><button type="button" id="uf-sketch" class="hidden" title="Rysowanie: narysuj ściany kreską (zielona = ściany, zaplecze, pokoje; żółta = drzwi), a program ułoży z nich moduły 99,5 i 49,75. K-Frame: moduły 99,5 i 49,7; EasyFrame: moduły 99,2 i 49,6 + słupki w narożnikach i na stykach. Dostępne na początku, gdy na planie nie ma jeszcze ścianek.">✎ Rysowanie</button></span>
+          <span class="uf-grp"><button type="button" id="uf-prod" title="Produkcja: zestawienie użytych ścianek — formatki standardowe, połówki, dostawki i ścianki nietypowe, z podziałem na obite jednostronnie / dwustronnie">🏭 Produkcja</button><button type="button" id="uf-tech" class="hidden" title="Rys-tech (konstrukcja): rysunek techniczny z siatką i wymiarami ścianek — widok z góry, front i bok od alejki; bez mediów i lamp. Do pobrania jako PNG albo do wydruku.">📐 Rys-tech</button><button type="button" id="uf-media" class="hidden" title="Rys-media: widok z góry z mediami — przyłącza, gniazdka, punkty podwieszenia (wysokość i wymiary), lampy — z ogólnym wymiarem stoiska, bez wymiarów ścianek. PNG / PDF / wydruk.">🔌 Rys-media</button><button type="button" id="uf-lamps" title="Rozmieść lampki automatycznie: szufelki na każdej ściance co ok. 1,2 m, halogeny wewnątrz stoiska na końcach i w narożnikach ścianek (ręcznie dodane lampki zostają). Pojedyncze lampki, punkty podwieszenia i przyłącza — prawy klawisz na planie.">💡 Lampki</button><button type="button" id="uf-max" class="hidden" title="Eksport do 3ds Max (administrator): plik .index3d (ścianki, drzwi, podłoga, płaszczyzny grafik z UV i adresami tekstur). W Maxie: ikona „INDEX 3D” (skrypt Zainstaluj_INDEX3D.ms) wczytuje model i nakłada tekstury na sloty materiałów.">⬇ 3ds Max</button><button type="button" id="uf-zwcad" title="ZWCad-IN: wczytaj rozrys podłogi narysowany w ZWCAD (polecenie DOINDEX) — staje się podłogą w edytorze, a „Produkcja” liczy formatki">ZWCad-IN</button><button type="button" id="uf-sketch" class="hidden" title="Rysowanie: narysuj ściany kreską (zielona = ściany, zaplecze, pokoje; żółta = drzwi), a program ułoży z nich moduły 99,5 i 49,75. K-Frame: moduły 99,5 i 49,7; EasyFrame: moduły 99,2 i 49,6 + słupki w narożnikach i na stykach. Dostępne na początku, gdy na planie nie ma jeszcze ścianek.">✎ Rysowanie</button></span>
           <span class="uf-grp"><button type="button" id="uf-zo" title="Pomniejsz (−, kółko myszy)">−</button><span id="uf-zl" class="uf-zl">100%</span><button type="button" id="uf-zi" title="Powiększ (+, kółko myszy)">＋</button><button type="button" id="uf-zf" title="Dopasuj do okna (F)">⤢</button><button type="button" id="uf-meas" title="Miarka: kliknij dwa punkty na planie — pokaże się ich odległość (przyciąga do narożników ścianek i stoiska). Shift przy klikaniu przełącza skos ↔ poziom/pion. Esc kończy.">📏</button><button type="button" id="uf-measm" class="hidden" title="Tryb miarki: po skosie (dowolna linia) albo poziom/pion (linia blokuje się na bliższej osi). Shift = chwilowo odwrotnie."></button><button type="button" id="uf-snap" title="Przyciąganie klocków: włączone — klocek przyciąga się do końców i boków innych ścianek, krawędzi stoiska i siatki 5 cm. Kliknij, aby wyłączyć (klocki ustawiają się swobodnie, co 1 cm)">🧲</button></span>
           <span class="uf-grp"><button type="button" id="uf-sysb" title="System ram: EasyFrame (aluminium E80) albo K-Frame (kratownica z kantówek). Zmiana czyści ułożone ścianki."></button></span>
           <span class="uf-grp"><button type="button" id="uf-undo" title="Cofnij (Ctrl+Z)">⟲</button><button type="button" id="uf-del" title="Usuń zaznaczony klocek (Backspace)">⌫</button></span>
@@ -10031,7 +10031,7 @@ function ufSyncBar() {
   ufCadSync();
   $('uf-snap').classList.toggle('on', ufSnapOn()); $('uf-snap').classList.toggle('off', !ufSnapOn()); $('uf-snap').title = ufSnapOn() ? 'Przyciąganie: WŁĄCZONE — klocek przyciąga się do końców i boków innych ścianek, krawędzi stoiska i siatki 5 cm. Kliknij, aby wyłączyć (klocki ustawiają się swobodnie, co 1 cm)' : 'Przyciąganie: WYŁĄCZONE — klocki ustawiają się swobodnie (co 1 cm). Kliknij, aby włączyć';
   $('uf-meas').classList.toggle('on', !!UF.measOn); $('uf-measm').classList.toggle('hidden', !UF.measOn); $('uf-measm').textContent = UF.measMode === 'o' ? '↔ poziom/pion' : '↗ po skosie';
-  $('uf-tech').classList.remove('hidden');          // Rys-tech: K-Frame i EasyFrame
+  $('uf-media').classList.remove('hidden'); $('uf-tech').classList.remove('hidden');          // Rys-tech: K-Frame i EasyFrame
   $('uf-max').classList.toggle('hidden', !isAdmin());          // plik .index3d — tylko administrator             // „Rys-tech” — tylko K-Frame
   $('uf-lay').classList.toggle('hidden', !isAdmin());          // „Rozmieść grafiki” — tylko dla administratorów
   if (!isAdmin()) UF.linkOn = false;
@@ -12133,7 +12133,8 @@ function ufProduction() {
 // =====================================================================
 //  RYS-TECH (K-Frame): rysunek techniczny na jednej planszy — widok z góry (duży, z siatką i łańcuchami wymiarów), front i bok od alejki
 // =====================================================================
-function ufTechRender() {
+function ufTechRender(mode) {
+  const MED = mode === 'm';          // 'm' = media: bez wymiarów ścian, z wymiarami mediów, punktami podwieszenia i lampami; inaczej konstrukcja (bez mediów i lamp)
   const d = UF.d, geo = ufGeom(d), st = d.stand, F = 'Segoe UI, Arial, sans-serif', PW = 3600, PH = 2540, L = st.L, D = st.D;
   const cv = document.createElement('canvas'); cv.width = PW; cv.height = PH; const g = cv.getContext('2d');
   g.fillStyle = '#fff'; g.fillRect(0, 0, PW, PH); g.lineJoin = 'round';
@@ -12154,13 +12155,13 @@ function ufTechRender() {
   const frame = (x, y, w, h, title) => { g.strokeStyle = '#1a202c'; g.lineWidth = 2; g.strokeRect(x, y, w, h); g.fillStyle = '#edf2f7'; g.fillRect(x, y, w, 50); g.strokeRect(x, y, w, 50); txt(title, x + 18, y + 26, 26, '#1a202c', 'left', 'middle', 800); };
   // nagłówek
   g.fillStyle = '#1a202c'; g.fillRect(0, 0, PW, 110);
-  txt(`${ufK() ? 'K-Frame' : 'EasyFrame'} — rysunek techniczny`, 40, 40, 44, '#fff', 'left', 'middle', 800);
+  txt(`${ufK() ? 'K-Frame' : 'EasyFrame'} — rysunek techniczny${MED ? ' — media' : ''}`, 40, 40, 44, '#fff', 'left', 'middle', 800);
   txt(`${S.project && S.project.name ? S.project.name : ''}${S.project && S.project.fair ? ' · ' + S.project.fair : ''}`, 40, 84, 26, '#cbd5e0', 'left', 'middle', 500);
   txt(`stoisko ${num(L)} × ${num(D)} ${UNIT()} (${numPL(L * D / 1e6)} m²) · wysokość ${[...new Set(geo.runs.map(r => r.h))].map(num).join(' / ')} ${UNIT()} · grubość ścianki ${num(ufK() ? UF_KT + 3 : UF_T)} ${UNIT()}${ufK() ? ' (z płytą po obu stronach)' : ' (rama E80)'}`, PW - 40, 40, 26, '#fff', 'right', 'middle', 600);
   txt(`wymiary w ${UNIT()} · siatka co ${UNIT() === 'cm' ? '100 cm' : '1000 mm'} · ${new Date().toLocaleDateString('pl-PL')}`, PW - 40, 84, 24, '#cbd5e0', 'right', 'middle', 500);
   const doorOf = q => q.op.t === 'door';
   // ---------- WIDOK Z GÓRY ----------
-  { const bx = 30, by = 130, bw = 2470, bh = PH - 160; frame(bx, by, bw, bh, 'Widok z góry');
+  { const bx = 30, by = 130, bw = MED ? PW - 60 : 2470, bh = PH - 160; frame(bx, by, bw, bh, MED ? 'Widok z góry — media' : 'Widok z góry');
     const mL = 330, mT = 330, mR = 250, mB = 250, s = Math.min((bw - mL - mR) / L, (bh - 50 - mT - mB) / D), ox = bx + mL + ((bw - mL - mR) - L * s) / 2, oy = by + 50 + mT + ((bh - 50 - mT - mB) - D * s) / 2;
     const X = x => ox + x * s, Y = y => oy + y * s;
     // siatka co 1 m (co 5 m grubsza), podpisy wzdłuż dolnej i prawej krawędzi
@@ -12181,6 +12182,7 @@ function ufTechRender() {
         const a1 = Math.atan2(fy - hy, fx - hx), a2 = Math.atan2(dg.side[1], dg.side[0]); let df = a2 - a1; while (df > Math.PI) df -= 2 * Math.PI; while (df < -Math.PI) df += 2 * Math.PI;
         g.arc(hx, hy, len, a1, a2, df < 0); g.stroke(); }
     });
+    if (!MED) {
     // wymiary: zielone — pojedyncze ścianki (moduły), niebieskie — długości lic jak na planie edytora (odcinki między ściankami, razem z wysokością)
     const BT = 450, drawn = new Set(), once = k => { if (drawn.has(k)) return false; drawn.add(k); return true; };
     geo.runs.forEach(r => {
@@ -12198,11 +12200,13 @@ function ufTechRender() {
     // pomiary miarką z planu zostają na rysunku (różowe)
     (d.meas || []).forEach(m => { const len = Math.hypot(m.bx - m.ax, m.by - m.ay); if (len < 1) return; const dx = m.bx - m.ax, dy = m.by - m.ay, diag = Math.abs(dx) > 0.5 && Math.abs(dy) > 0.5;
       dim([X(m.ax), Y(m.ay)], [X(m.bx), Y(m.by)], -dy / len, dx / len, 0, num(len) + (diag ? ` (${num(Math.abs(dx))} × ${num(Math.abs(dy))})` : ''), '#d53f8c', 22); });
+    }
     // wymiary całkowite: długość i głębokość stoiska
     dim([X(0), Y(0)], [X(L), Y(0)], 0, -1, 135, `${num(L)}`, '#1a202c', 28); dim([X(0), Y(0)], [X(0), Y(D)], -1, 0, 135, `${num(D)}`, '#1a202c', 28);
-    ufSvcPaint(g, d.svc, X, Y, 96, null, { fs: 26, st });          // przyłącza: powietrze, woda, rozdzielnia
-    txt('zielony — pojedyncze ścianki (moduły) · niebieski — długość lica × wysokość (jak na planie) · czarny — wymiary stoiska' + ((d.meas || []).length ? ' · różowy — pomiary miarką' : ''), bx + 18, by + bh - 18, 20, '#4a5568', 'left', 'middle', 500);
+    if (MED) ufSvcPaint(g, d.svc, X, Y, 96, null, { fs: 26, st });          // media: przyłącza, gniazdka, punkty podwieszenia, lampy
+    txt(MED ? 'turkusowy — położenie od najbliższego narożnika stoiska · pomarańczowy — odległości między punktami podwieszenia · czarny — wymiary stoiska' : 'zielony — pojedyncze ścianki (moduły) · niebieski — długość lica × wysokość (jak na planie) · czarny — wymiary stoiska' + ((d.meas || []).length ? ' · różowy — pomiary miarką' : ''), bx + 18, by + bh - 18, 20, '#4a5568', 'left', 'middle', 500);
   }
+  if (MED) return cv;          // rysunek mediów: sam widok z góry, bez rzutów ścianek
   // ---------- FRONT i BOK (rzuty ścianek od alejki) ----------
   const open = k => !!st.open[k], front = ['s', 'n', 'w', 'e'].find(open) || 's', side = (front === 's' || front === 'n' ? ['e', 'w'] : ['s', 'n']).find(open) || (front === 's' || front === 'n' ? 'e' : 's');
   const NAME = { n: 'północnej', e: 'wschodniej', s: 'południowej', w: 'zachodniej' };
@@ -12287,19 +12291,20 @@ function ufExportMax() {
   if (S.project) addLog(S.project.id, 'Wyeksportowano model dla 3ds Max (.index3d)');
   toast('Zapisuję ' + r.name + '.index3d — w 3ds Max kliknij ikonę „INDEX 3D” i wskaż ten plik (grafiki pobiorą się z adresów, tekstury trafią na sloty materiałów).', 'success', 9000);
 }
-function ufTechOpen() {
+function ufTechOpen(mode) {
   if (!UF.d || !UF.d.pieces.length) return toast('Najpierw ułóż ścianki', 'error');
-  let cv; try { cv = ufTechRender(); } catch (e) { console.warn('rys-tech', e); return toast('Rysunek techniczny się nie udał: ' + e.message, 'error', 6000); }
-  const url = cv.toDataURL('image/png'), nm = 'Rys-tech' + (S.project && S.project.name ? ' - ' + S.project.name : '');
-  const m = openModal({ title: `Rys-tech — rysunek techniczny ${ufK() ? 'K-Frame' : 'EasyFrame'}`, wide: true,
-    body: `<div class="hint" style="margin-bottom:8px">Widok z góry (siatka co 1 m, wymiary pojedynczych ścianek i długości lic jak na planie), front i bok od alejki. Do wydruku albo zapisu jako PDF (A3 poziomo) lub PNG.</div><div style="overflow:auto;max-height:68vh;border:1px solid var(--line)"><img src="${url}" alt="Rys-tech" style="width:100%;display:block"></div>`,
+  const MED = mode === 'm';
+  let cv; try { cv = ufTechRender(mode); } catch (e) { console.warn('rys-tech', e); return toast('Rysunek techniczny się nie udał: ' + e.message, 'error', 6000); }
+  const url = cv.toDataURL('image/png'), nm = (MED ? 'Rys-media' : 'Rys-tech') + (S.project && S.project.name ? ' - ' + S.project.name : '');
+  const m = openModal({ title: `${MED ? 'Rys-media — media i oświetlenie' : 'Rys-tech — rysunek techniczny'} ${ufK() ? 'K-Frame' : 'EasyFrame'}`, wide: true,
+    body: `<div class="hint" style="margin-bottom:8px">${MED ? 'Widok z góry z mediami: przyłącza, gniazdka, punkty podwieszenia (wysokość i wymiary od narożnika) oraz lampy, z ogólnym wymiarem stoiska — bez wymiarów ścianek.' : 'Widok z góry (siatka co 1 m, wymiary pojedynczych ścianek i długości lic jak na planie), front i bok od alejki — bez mediów i lamp.'} Do wydruku albo zapisu jako PDF (A3 poziomo) lub PNG.</div><div style="overflow:auto;max-height:68vh;border:1px solid var(--line)"><img src="${url}" alt="Rys-tech" style="width:100%;display:block"></div>`,
     footer: `<button class="btn" data-print>🖨 Drukuj</button><button class="btn" data-pdf>📄 Zapisz PDF</button><button class="btn" data-dl>⬇ Pobierz PNG</button><button class="btn btn-solid" data-c>Zamknij</button>` });
   m.el.querySelector('[data-c]').onclick = () => m.close();
   m.el.querySelector('[data-dl]').onclick = () => { const a = document.createElement('a'); a.href = url; a.download = nm.replace(/[\\/:*?"<>|]+/g, '_') + '.png'; document.body.appendChild(a); a.click(); a.remove(); };
   m.el.querySelector('[data-pdf]').onclick = () => {
     if (!window.jspdf) return toast('Brak biblioteki PDF (sprawdź internet)', 'error');
     try { const pdf = new jspdf.jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a3', compress: true }); pdf.addImage(url, 'PNG', 0, 0, 420, 420 * cv.height / cv.width, undefined, 'FAST'); pdf.save(nm.replace(/[\/:*?"<>|]+/g, '_') + '.pdf');
-      if (S.project) addLog(S.project.id, `Wyeksportowano rysunek techniczny ${ufK() ? 'K-Frame' : 'EasyFrame'} (A3, PDF)`); } catch (e) { toast('PDF się nie udał: ' + e.message, 'error', 5000); }
+      if (S.project) addLog(S.project.id, `Wyeksportowano rysunek ${MED ? 'mediów' : 'techniczny'} ${ufK() ? 'K-Frame' : 'EasyFrame'} (A3, PDF)`); } catch (e) { toast('PDF się nie udał: ' + e.message, 'error', 5000); }
   };
   m.el.querySelector('[data-print]').onclick = () => {
     const fr = document.createElement('iframe'); fr.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden';
@@ -12751,7 +12756,7 @@ async function closeUltraFrame() {
     }, { passive: false });
   }
   $('uf-zwcad').onclick = openZwcadDialog;
-  $('uf-go').onclick = () => ufGenerate('photos'); $('uf-lay').onclick = () => ufGenerate('layout'); $('uf-link').onclick = ufLinkToggle; $('uf-fdraw').onclick = e => { e.preventDefault(); e.stopPropagation(); ufFdToggle(); }; $('uf-fpoly-reset').onclick = () => { ufPush(); delete UF.d.fpoly; delete UF.d.fpa; ufFpMemo = null; ufFpMemoP = null; ufChanged(); }; $('uf-meas').onclick = ufMeasToggle; $('uf-snap').onclick = () => { UF.snapOff = ufSnapOn(); try { localStorage.setItem('INDEX_UFSNAP', UF.snapOff ? '0' : '1'); } catch (e) {} ufSyncBar(); toast(UF.snapOff ? 'Przyciąganie wyłączone — klocki ustawiają się swobodnie (co 1 cm)' : 'Przyciąganie włączone', '', 2500); }; $('uf-measm').onclick = () => { UF.measMode = UF.measMode === 'o' ? 'd' : 'o'; ufSyncBar(); ufDraw(true); }; $('uf-tech').onclick = ufTechOpen; $('uf-max').onclick = ufExportMax; $('uf-x').onclick = closeUltraFrame; $('uf-prod').onclick = ufProductionOpen; ufSkInit();
+  $('uf-go').onclick = () => ufGenerate('photos'); $('uf-lay').onclick = () => ufGenerate('layout'); $('uf-link').onclick = ufLinkToggle; $('uf-fdraw').onclick = e => { e.preventDefault(); e.stopPropagation(); ufFdToggle(); }; $('uf-fpoly-reset').onclick = () => { ufPush(); delete UF.d.fpoly; delete UF.d.fpa; ufFpMemo = null; ufFpMemoP = null; ufChanged(); }; $('uf-meas').onclick = ufMeasToggle; $('uf-snap').onclick = () => { UF.snapOff = ufSnapOn(); try { localStorage.setItem('INDEX_UFSNAP', UF.snapOff ? '0' : '1'); } catch (e) {} ufSyncBar(); toast(UF.snapOff ? 'Przyciąganie wyłączone — klocki ustawiają się swobodnie (co 1 cm)' : 'Przyciąganie włączone', '', 2500); }; $('uf-measm').onclick = () => { UF.measMode = UF.measMode === 'o' ? 'd' : 'o'; ufSyncBar(); ufDraw(true); }; $('uf-tech').onclick = () => ufTechOpen('k'); $('uf-media').onclick = () => ufTechOpen('m'); $('uf-max').onclick = ufExportMax; $('uf-x').onclick = closeUltraFrame; $('uf-prod').onclick = ufProductionOpen; ufSkInit();
   $('uf-cus-b').onclick = () => {
     const v = toMM($('uf-cus').value);
     if (!(v >= 100 && v <= 2000)) return toast(`Podaj szerokość ścianki od ${lenPL(100)} do ${lenPL(2000)} ${UNIT()}`, 'error');
