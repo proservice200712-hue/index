@@ -8672,7 +8672,7 @@ function orderLine(e) {
   let line = `${head0}: ${parts.join(', ')}`;
   if (e.multi && !e.doorFor && !e.backFor && !wys) {          // Multi: podgrupa — każda pozycja osobno (własna ilość), bez zbiorczego zapisu
     const labs = multiLabels(e), tail = parts.slice(2).join(', ');
-    line = `${head0}: multi — ${labs.length} ${cpPl(labs.length, 'pozycja', 'pozycje', 'pozycji')}, razem ${e.qty || 1} szt.` + labs.map((lb, i) => `\n   ${lb}: ${[parts[0], pieceQty(e, i) + ' szt.', tail].filter(Boolean).join(', ')}`).join('');
+    line = `${head0}: ${labs.length} ${cpPl(labs.length, 'pozycja', 'pozycje', 'pozycji')}, razem ${e.qty || 1} szt.` + labs.map((lb, i) => `\n   ${lb}: ${[parts[0], pieceQty(e, i) + ' szt.', tail].filter(Boolean).join(', ')}`).join('');
   }
   // element złożony: drugi typ w osobnej linii pod spodem
   if (hasCombo(e)) {
