@@ -5287,9 +5287,9 @@ function renderOverlay() {
     if (cur) out += `<rect class="plab" style="pointer-events:none" x="${b.x - 3 * s}" y="${-3 * s}" width="${b.w + 6 * s}" height="${H0 + 6 * s}" fill="none" stroke="#67b437" stroke-width="${3 * s}"/>`;
     out += `<g class="plab"><g class="pnum" data-pid="${p.id}"><title>${isViewer() ? 'Wizka #' + (i + 1) : 'Przeciągnij, aby zmienić kolejność wizek'}</title><rect x="${b.x}" y="0" width="${44 * s}" height="${24 * s}" fill="${reorder && reorder.pid === p.id && reorder.moved ? 'rgba(103,180,55,.95)' : 'rgba(26,32,44,.8)'}"/>
       <text x="${b.x + 22 * s}" y="${16.5 * s}" text-anchor="middle" font-size="${13 * s}" font-weight="800" fill="#fff" font-family="Segoe UI, Arial" style="pointer-events:none">#${i + 1}</text></g>${p.noExp ? `<rect x="${b.x + 44 * s}" y="0" width="${96 * s}" height="${24 * s}" fill="rgba(197,48,48,.92)"/><text x="${b.x + 92 * s}" y="${16 * s}" text-anchor="middle" font-size="${11.5 * s}" font-weight="700" fill="#fff" font-family="Segoe UI, Arial">poza eksportem</text>` : ''}</g>
-      ${(() => { const hel = hangElOfPhoto(p.id), ufv = !hel && p.ufViz; if (!hel && !ufv) return ''; const cm = hel ? hangViewMode(p, hel) : (p.vmode || 'tex'), bs = hel ? [['tex', 'pełny', 46, 'Widok pełny: tkanina z grafiką'], ['frame', 'szkielet', 56, 'Sam szkielet konstrukcji'], ['ghost', 'półprzezr.', 64, 'Tkanina półprzezroczysta, szkielet widać przez nią']] : [['tex', 'pełny', 46, 'Widok pełny: ścianki z grafikami elementów'], ['frame', 'szkielet', 56, 'Kratownica / gołe ramy z wymiarami']]; const exk = ufv ? 72 * s : 0; let bx = b.x + b.w - 52 * s - 6 * s - 64 * s - 6 * s - bs.reduce((a, q) => a + q[2] * s, 0) - exk;
+      ${(() => { const hel = hangElOfPhoto(p.id), ufv = !hel && p.ufViz; if (!hel && !ufv) return ''; const cm = hel ? hangViewMode(p, hel) : (p.vmode || 'tex'), bs = hel ? [['tex', 'pełny', 46, 'Widok pełny: tkanina z grafiką'], ['frame', 'szkielet', 56, 'Sam szkielet konstrukcji'], ['ghost', 'półprzezr.', 64, 'Tkanina półprzezroczysta, szkielet widać przez nią']] : [['tex', 'pełny', 46, 'Widok pełny: ścianki z grafikami elementów'], ['frame', 'szkielet', 56, 'Kratownica / gołe ramy z wymiarami']].slice(0, 0); const exk = ufv ? 72 * s : 0; let bx = b.x + b.w - 52 * s - 6 * s - 64 * s - 6 * s - bs.reduce((a, q) => a + q[2] * s, 0) - exk;
         const orb = `<g class="pvo" data-pid="${p.id}"><title>Orbita: obracaj wizualizację myszą i zapisz widok</title><rect x="${b.x + b.w - 52 * s - 6 * s - 64 * s}" y="0" width="${64 * s}" height="${24 * s}" fill="rgba(26,32,44,.8)"/><text x="${b.x + b.w - 52 * s - 6 * s - 32 * s}" y="${16 * s}" text-anchor="middle" font-size="${11.5 * s}" font-weight="700" fill="#fff" font-family="Segoe UI, Arial" style="pointer-events:none">↻ orbita</text></g>`;
-        const pk = ufv ? (() => { const on = !p.vpinsOff, x0 = b.x + b.w - 52 * s - 6 * s - 64 * s - 6 * s - 68 * s; return `<g class="pvk" data-pid="${p.id}"><title>${on ? 'Wygaś znaczniki grafik na wizualizacji' : 'Pokaż znaczniki grafik na wizualizacji'}</title><rect x="${x0}" y="0" width="${68 * s}" height="${24 * s}" fill="${on ? 'rgba(56,161,105,.95)' : 'rgba(26,32,44,.8)'}"/><text x="${x0 + 34 * s}" y="${16 * s}" text-anchor="middle" font-size="${11.5 * s}" font-weight="700" fill="#fff" font-family="Segoe UI, Arial" style="pointer-events:none">znaczniki</text></g>`; })() : '';
+        const pk = '';
         return pk + orb + bs.map(([k, lab, w, tt]) => { const x0 = bx; bx += w * s; return `<g class="pvm" data-pid="${p.id}" data-mode="${k}"><title>${tt}</title><rect x="${x0}" y="0" width="${w * s}" height="${24 * s}" fill="${cm === k ? 'rgba(56,161,105,.95)' : 'rgba(26,32,44,.8)'}"/><text x="${x0 + w * s / 2}" y="${16 * s}" text-anchor="middle" font-size="${11.5 * s}" font-weight="700" fill="#fff" font-family="Segoe UI, Arial" style="pointer-events:none">${lab}</text></g>`; }).join(''); })()}
       ${(() => { const off = !!p.noExp, x0 = b.x + b.w - 52 * s; return `<g class="pexp" data-pid="${p.id}"><title>${off ? 'Wizka jest poza eksportem — kliknij, aby ją włączyć' : 'Wyłącz tę wizkę z eksportu'}</title><rect x="${x0}" y="0" width="${24 * s}" height="${24 * s}" fill="${off ? 'rgba(197,48,48,.92)' : 'rgba(26,32,44,.8)'}"/>${eyeIcon(!off).replace('<svg ', `<svg x="${x0 + 3 * s}" y="${3 * s}" style="color:#fff;pointer-events:none" `).replace('width="17" height="17"', `width="${18 * s}" height="${18 * s}"`)}</g>`; })()}
       <g class="pdel" data-pid="${p.id}"><title>Usuń wizkę #${i + 1}</title><rect x="${b.x + b.w - 24 * s}" y="0" width="${24 * s}" height="${24 * s}" fill="rgba(229,62,62,.9)"/>
@@ -5668,10 +5668,18 @@ function openPhotoMenu(x, y, pid) {
   closeMarkMenu();
   const m = document.createElement('div'); m.className = 'menu mark-menu';
   m.innerHTML = `<div class="mm-h">Wizka ${esc(ph.name || '#' + (S.photos.indexOf(ph) + 1))}</div><button type="button" data-pr>🖨 Drukuj wizkę</button><button type="button" data-cp>📋 Skopiuj obraz</button><button type="button" data-ex>💾 Wyeksportuj<small>na pulpit — nazwa: stoisko, targi, data</small></button><button type="button" data-ex2>📁 Wyeksportuj do innego folderu…</button>`;
+  const ufv = ph.ufViz && !hangElOfPhoto(ph.id) && !isViewer();
+  if (ufv) {       // wizualizacja Ultra / K-Frame: widok, znaczniki i lampki — tu, a nie na przyciskach
+    const cm = ph.vmode || 'tex', on = b => b ? '✓ ' : '', hd = m.querySelector('.mm-h');
+    hd.insertAdjacentHTML('afterend', `<button type="button" data-vm="tex">${on(cm === 'tex')}◼ Widok pełny<small>ścianki z grafikami elementów</small></button><button type="button" data-vm="frame">${on(cm === 'frame')}▦ Szkielet<small>kratownica / gołe ramy z wymiarami</small></button><button type="button" data-vk>${on(!ph.vpinsOff)}● Znaczniki grafik<small>${ph.vpinsOff ? 'wygaszone — kliknij, aby pokazać' : 'widoczne — kliknij, aby wygasić'}</small></button><button type="button" data-vl>${on(!ph.vlampOff)}💡 Lampki (szufelki i reflektory)<small>${ph.vlampOff ? 'ukryte — kliknij, aby pokazać' : 'widoczne — kliknij, aby ukryć'}</small></button><hr style="border:0;border-top:1px solid var(--line);margin:4px 0">`);
+  }
   document.body.appendChild(m);
   const rc = m.getBoundingClientRect();
   m.style.left = clamp(x, 6, innerWidth - rc.width - 6) + 'px'; m.style.top = clamp(y, 6, innerHeight - rc.height - 6) + 'px';
   setTimeout(() => document.addEventListener('pointerdown', ev => { if (!m.contains(ev.target)) closeMarkMenu(); }, { once: true, capture: true }), 0);
+  m.querySelectorAll('[data-vm]').forEach(b => b.onclick = () => { closeMarkMenu(); hangSetView(ph.id, b.dataset.vm); });
+  const bvk = m.querySelector('[data-vk]'); if (bvk) bvk.onclick = () => { closeMarkMenu(); if (S.project) DB.update(pPhotos(S.project.id), ph.id, { vpinsOff: !ph.vpinsOff }); };
+  const bvl = m.querySelector('[data-vl]'); if (bvl) bvl.onclick = () => { closeMarkMenu(); ufVizToggleLamps(ph.id); };
   m.querySelector('[data-pr]').onclick = () => { closeMarkMenu(); printPhoto(ph); };
   m.querySelector('[data-cp]').onclick = () => { closeMarkMenu(); copyPhoto(ph); };
   m.querySelector('[data-ex]').onclick = () => { closeMarkMenu(); exportPhoto(ph, false); };
@@ -6996,26 +7004,37 @@ async function hangRender(el, mark, mode = 'tex', opts = {}) {      // mode: 'te
 const hangElOfPhoto = pid => S.elements.find(e => e.vizPhotoId === pid || e.vizFramePhotoId === pid || e.vizGhostPhotoId === pid);
 const hangViewMode = (p, el) => p.vmode || (el.vizFramePhotoId === p.id ? 'frame' : el.vizGhostPhotoId === p.id ? 'ghost' : 'tex');
 // wizualizacja ramek: mode 'tex' = pełne ścianki z grafikami elementów, 'frame' = kratownica / gołe ramy z wymiarami; view = { yaw, pitch } (orbita)
-async function ufVizRender(mode, view) {
+async function ufVizRender(mode, view, lampOff) {
   const own = !UF.open, keepD = UF.d;
   if (own) { let doc = null; try { doc = S.project && await DB.get(C_PROJECTS, S.project.id); } catch (e) { /* zostaje kopia w pamięci */ } const sv = S.project && ufFsDec((doc && doc.ultraFrame) || S.project.ultraFrame); if (!sv || !(sv.pieces || []).length) return null; UF.d = ufMigrate(JSON.parse(JSON.stringify(sv))); if (!UF.d.sys) UF.d.sys = 'e'; if (!UF.d.H) UF.d.H = UF.d.sys === 'k' ? UF_KH : 2480; }
   const d = UF.d, y0 = d.yaw, p0 = d.pitch;
   try {
     if (view && view.yaw != null) { d.yaw = Number(view.yaw); d.pitch = Number(view.pitch); }
     if (mode !== 'frame') await ufTexPreload();
-    const r = mode === 'frame' ? ufRender3D({ W: 1700, dims: true, look: 'bare', pins: true }) : ufRender3D({ W: 1700, tex: true, look: 'full', vis: true, pins: true });
+    const r = mode === 'frame' ? ufRender3D({ W: 1700, dims: true, look: 'bare', pins: true, lamps: !lampOff }) : ufRender3D({ W: 1700, tex: true, look: 'full', vis: true, pins: true, lamps: !lampOff });
     if (r) { r.cv.ufNS = r.ns; r.cv.ufPins = []; r.pos.forEach((v, k) => { const xy = { x: Math.round(v[0] * 1e4) / 1e4, y: Math.round(v[1] * 1e4) / 1e4, b: v[2] ? 1 : 0 }; if (k.endsWith('|front|c')) r.cv.ufPins.push({ k: k.slice(0, -8), ...xy }); else { const m = /^(.*)\|end\|c\d+$/.exec(k); if (m) r.cv.ufPins.push({ k: m[1], r: 'end', ...xy }); } }); }
     return r ? r.cv : null;
   } finally { d.yaw = y0; d.pitch = p0; if (own) UF.d = keepD; }
 }
-async function ufVizSave(photoId, mode, view, keepAlts) {
+async function ufVizSave(photoId, mode, view, keepAlts, lampOff) {
   const p = S.photos.find(x => x.id === photoId); if (!p || !S.project) return;
-  const cv = await ufVizRender(mode, view); if (!cv) throw new Error('brak zapisanego układu ścianek');
+  const off = lampOff != null ? !!lampOff : !!p.vlampOff;
+  const cv = await ufVizRender(mode, view, off); if (!cv) throw new Error('brak zapisanego układu ścianek');
   const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
   const up = await storeImage(new File([blob], 'ultra-frame-' + mode + '.png', { type: 'image/png' }), 3200, { png: true });
   const nsA = Object.fromEntries(Object.entries(p.nsAlts || {}).filter(([k]) => keepAlts && keepAlts[k])); nsA[mode] = cv.ufNS || [];
   const vpA = Object.fromEntries(Object.entries(p.vpinsAlts || {}).filter(([k]) => keepAlts && keepAlts[k])); vpA[mode] = cv.ufPins || [];
-  await DB.update(pPhotos(S.project.id), photoId, { url: up.url, w: up.w, h: up.h, alts: { ...(keepAlts || {}), [mode]: up.url }, vmode: mode, ns: cv.ufNS || [], nsAlts: nsA, vpins: cv.ufPins || [], vpinsAlts: vpA, ...(view ? { vw: view } : {}) });
+  await DB.update(pPhotos(S.project.id), photoId, { url: up.url, w: up.w, h: up.h, alts: { ...(keepAlts || {}), [mode]: up.url }, vmode: mode, vlampOff: off, ns: cv.ufNS || [], nsAlts: nsA, vpins: cv.ufPins || [], vpinsAlts: vpA, ...(view ? { vw: view } : {}) });
+}
+// lampki na wizualizacji: pokaż / ukryj (obraz przerysowuje się w bieżącym widoku; drugi widok powstanie przy przełączeniu)
+async function ufVizToggleLamps(photoId) {
+  const p = S.photos.find(x => x.id === photoId); if (!p || isViewer() || !S.project) return;
+  let doc = null; try { doc = await DB.get(C_PROJECTS, S.project.id); } catch (e) { /* kopia w pamięci */ }
+  const sv = ufFsDec((doc && doc.ultraFrame) || S.project.ultraFrame) || {};
+  if (!(sv.svc || []).some(m => m.t === 'lampS' || m.t === 'lampH')) { toast('W tym stoisku nie ma szufelek ani reflektorów (dodaj je w Ultra Frame: „💡 Lampki”).', '', 5000); return; }
+  const off = !p.vlampOff, t = toast(off ? 'Ukrywam lampki…' : 'Pokazuję lampki…', '', 60000);
+  try { await ufVizSave(photoId, p.vmode || 'tex', p.vw, {}, off); } catch (e) { toast('Nie udało się przerysować wizualizacji: ' + e.message, 'error', 6000); }
+  finally { t.remove(); }
 }
 async function ufVizSetView(photoId, mode) {
   const p = S.photos.find(x => x.id === photoId); if (!p || isViewer() || !S.project) return;
@@ -7050,7 +7069,7 @@ async function ufVizOrbit(photoId) {
     footer: '<button class="btn" id="ho-reset" style="margin-right:auto">↺ Widok domyślny</button><button class="btn" data-c>Anuluj</button><button class="btn btn-solid" id="ho-ok">Zapisz widok</button>' });
   const draw = async () => {
     if (busy) { again = true; return; } busy = true;
-    try { const cv = await ufVizRender(mode, { yaw, pitch }), t = $('ho-cv'); if (cv && t) { t.width = cv.width; t.height = cv.height; const g2 = t.getContext('2d'); g2.drawImage(cv, 0, 0); const pp = S.photos.find(x => x.id === photoId); if (!pp || !pp.vpinsOff) drawVizPins(g2, cv); } } catch (e) { console.warn(e); }
+    try { const cv = await ufVizRender(mode, { yaw, pitch }, !!(S.photos.find(x => x.id === photoId) || {}).vlampOff), t = $('ho-cv'); if (cv && t) { t.width = cv.width; t.height = cv.height; const g2 = t.getContext('2d'); g2.drawImage(cv, 0, 0); const pp = S.photos.find(x => x.id === photoId); if (!pp || !pp.vpinsOff) drawVizPins(g2, cv); } } catch (e) { console.warn(e); }
     busy = false; if (again) { again = false; draw(); }
   };
   const c = $('ho-cv');
@@ -11553,6 +11572,8 @@ function ufRender3D(o) {
   const bb = geo.bounds, cx = (bb.x0 + bb.x1) / 2, cy = (bb.y0 + bb.y1) / 2;
   const rot = (x, y) => { const dx = x - cx, dy = y - cy, [a, c] = view === 0 ? [dx, dy] : view === 1 ? [-dy, dx] : view === 2 ? [-dx, -dy] : [dy, -dx]; return [cx + a, cy + c]; };
   const hOf = p => p.run ? p.run.h : d.H;
+  // lampy (szufelki, reflektory): wysokość = górna krawędź najbliższego lica, kierunek = na zewnątrz od ścianki
+  const lampsAll = (d.svc || []).filter(m => m.t === 'lampS' || m.t === 'lampH').map(m => { let best = null, bd = 1e9; geo.faces.forEach(fc => { const hz = fc.ori === 0, u = hz ? m.x : m.y, v = hz ? m.y : m.x; if (u < fc.a - 120 || u > fc.b + 120) return; const dv = Math.abs(v - fc.f); if (dv < bd) { bd = dv; best = fc; } }); const oo = m.o != null ? ((m.o % 4) + 4) % 4 : best ? (best.ori === 0 ? (best.inn > 0 ? 0 : 2) : (best.inn > 0 ? 3 : 1)) : 0; return { m, o: oo, zt: best ? best.h : d.H }; });
   const boxes = geo.parts.map(p => { const [ax, ay] = rot(p.x0, p.y0), [bx, by] = rot(p.x1, p.y1); return { p, x0: Math.min(ax, bx), x1: Math.max(ax, bx), y0: Math.min(ay, by), y1: Math.max(ay, by), h: hOf(p), hf: (p.run ? p.run.h : d.H) + (addOf.get(p.run) || 0) }; });
   // orbita: yaw (dowolny kąt wokół stoiska) i pitch (wysokość kamery nad podłogą); domyślnie 45° / 35,264° = klasyczna izometria z narożnika
   const pit = clamp(d.pitch != null ? d.pitch : 35.264, 8, 85) * Math.PI / 180, kx = 1 / Math.cos(pit), ky = Math.tan(pit);
@@ -11565,6 +11586,7 @@ function ufRender3D(o) {
   const unTh = ufUnShow() ? ufUnTh() : 0;          // płyta podkładowa: warstwa pod podłogą
   flp.forEach(([x, y]) => { grow(x, y, 0); if (flTh + unTh) grow(x, y, -flTh - unTh); });
   ufRamps(st).forEach(p => { const v = UF_RAMP_V[p.side]; grow(...rot(p.x + p.w / 2 - v[0] * (p.w / 2 + 450), p.y + p.h / 2 - v[1] * (p.h / 2 + 450)), 0); });          // miejsce na strzałkę podjazdu
+  if (!pv) lampsAll.forEach(L => { const [ox, oy] = UF_OUT[L.o]; [0, 620].forEach(u => grow(...rot(L.m.x + ox * u, L.m.y + oy * u), L.zt + 40)); });          // miejsce na lampy (zawsze, żeby ukrycie lampek nie zmieniało kadru)
   if (o.dims) { const ex = 900; [[-ex, -ex], [st.L + ex, -ex], [st.L + ex, st.D + ex], [-ex, st.D + ex]].forEach(([x, y]) => grow(...rot(x, y), 0)); } // miejsce na wymiary stoiska
   const M = pv ? 8 : 130, TOP = pv ? 8 : 150, BOT = pv ? 8 : 60, bw = mxX - mnX, bh = mxY - mnY;
   const zk = pv ? clamp(d.zoom || 1, 0.5, 8) : 1, s = Math.min((W - 2 * M) / bw, ((pv ? Math.round(418 * W / 572) : 1100) - TOP - BOT) / bh) * zk, H = pv ? Math.round(418 * W / 572) : Math.round(bh * s + TOP + BOT), CW = pv ? W : Math.max(900, Math.round(bw * s + 2 * M));
@@ -11883,6 +11905,36 @@ function ufRender3D(o) {
     const strokeBars = (bars, col, w) => { g.strokeStyle = col; g.lineWidth = w; g.lineCap = 'butt'; g.lineJoin = 'round'; bars.forEach(pl => { g.beginPath(); pl.forEach(([x, y], k) => k ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke(); }); };
     strokeBars(barsB, '#1a3a5f', bw + 2 * LW); strokeBars(barsY, '#6b4e0a', bw + 2 * LW); strokeBars(barsB, '#8fbfee', bw); strokeBars(barsY, '#f1d98a', bw);
   });
+  // lampy w 3D: szufelka (płytka, ramię, żółta głowica) i reflektor (wspornik, korpus, żółta tarcza) przy górze ścianki + półprzezroczyste światło; wyłączane na wizce prawym klawiszem
+  if (o.lamps !== false && lampsAll.length) {
+    const dpL = L => { const [rx, ry] = rot(L.m.x, L.m.y); return rx * sa + ry * ca; }, srt = lampsAll.slice().sort((a, b) => dpL(a) - dpL(b));
+    const loc = (L, u, v) => { const [ox, oy] = UF_OUT[L.o]; return [L.m.x + ox * u - oy * v, L.m.y + oy * u + ox * v]; };
+    const beam = (L, a, b) => {
+      const S3 = ([u, v, z]) => T(...rot(...loc(L, u, v)), z), A = a.map(S3), B = b.map(S3), gr = g.createLinearGradient((A[0][0] + A[1][0]) / 2, (A[0][1] + A[1][1]) / 2, (B[0][0] + B[1][0]) / 2, (B[0][1] + B[1][1]) / 2);
+      gr.addColorStop(0, 'rgba(255,232,110,.5)'); gr.addColorStop(1, 'rgba(255,232,110,0)');
+      g.beginPath(); [A[0], A[1], B[1], B[0]].forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fillStyle = gr; g.fill();
+    };
+    const lbox = (L, ua, ub, va, vb, z0, z1, col) => {
+      const c = [loc(L, ua, va), loc(L, ub, va), loc(L, ub, vb), loc(L, ua, vb)], rc = rot((c[0][0] + c[2][0]) / 2, (c[0][1] + c[2][1]) / 2), S3 = (q, z) => T(...rot(q[0], q[1]), z);
+      c.forEach((A, i) => { const B = c[(i + 1) % 4], mm = rot((A[0] + B[0]) / 2, (A[1] + B[1]) / 2), dx = mm[0] - rc[0], dy = mm[1] - rc[1], vis = (dx * sa + dy * ca) / (Math.hypot(dx, dy) || 1); if (vis <= 0) return; poly([S3(A, z0), S3(B, z0), S3(B, z1), S3(A, z1)], ufShade(col, .62 + .38 * vis)); });
+      poly(c.map(q => S3(q, z1)), ufShade(col, 1.06));
+    };
+    const lowZ = z => Math.max(60, z);
+    srt.forEach(L => { const zt = L.zt; if (L.m.t === 'lampS') beam(L, [[485, -100, zt - 130], [485, 100, zt - 130]], [[30, -430, lowZ(zt - 1700)], [30, 430, lowZ(zt - 1700)]]); else beam(L, [[370, -100, zt - 210], [370, 100, zt - 210]], [[900, -520, lowZ(zt - 1700)], [900, 520, lowZ(zt - 1700)]]); });
+    srt.forEach(L => {
+      const zt = L.zt;
+      if (L.m.t === 'lampS') {
+        lbox(L, 0, 60, -52, 52, zt - 200, zt - 15, '#a0a4aa');             // płytka montażowa przy ściance
+        lbox(L, 60, 410, -12, 12, zt - 75, zt - 40, '#b4b8be');            // ramię
+        lbox(L, 400, 570, -100, 100, zt - 135, zt - 25, '#f2c81f');        // głowica
+      } else {
+        lbox(L, 0, 70, -45, 45, zt - 170, zt - 15, '#a0a4aa');             // wspornik przy ściance
+        lbox(L, 70, 170, -14, 14, zt - 75, zt - 40, '#b4b8be');            // ramię
+        lbox(L, 160, 340, -105, 105, zt - 330, zt - 90, '#ebebeb');        // korpus
+        lbox(L, 340, 372, -105, 105, zt - 330, zt - 90, '#f7e017');        // tarcza ze światłem
+      }
+    });
+  }
   const pos = new Map();
   if (!pv) {
     // wymiary grafik: tabliczki nad górną krawędzią ścianki; położenie znaczników (rysuje je aplikacja) — na ścianie
