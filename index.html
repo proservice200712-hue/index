@@ -8658,7 +8658,8 @@ function orderLine(e) {
   if (t.seg && e.seg && !wys) parts.push('tkanina obszyta płaską gumką pod profile, wymiar pliku to wymiar zewn. ramy aluminiowej');
   // K-Frame: sumy ścianek pod grafiką nie podajemy (drukarni niepotrzebna); EasyFrame i szerokości wpisane ręcznie — jak dotąd
   const kfWall = !!(e.ufKey && S.project && S.project.ultraFrame && S.project.ultraFrame.sys === 'k');
-  if (e.wExpr && !kfWall) parts.push('szerokość: ' + wCalcTxt(e));
+  const pcwEl = e.typeId === 'pcw' || e.variant === 'pcw';          // PCW: w zleceniu tylko główny wymiar (działanie typu 88 − 0,2 = 87,8 jest do EasyFrame)
+  if (e.wExpr && !kfWall && !pcwEl) parts.push('szerokość: ' + wCalcTxt(e));
   if (isLbSeg(e) && backOf(e)) parts.push(`z wysłoną ${markOf(backOf(e))} (${backMatName(backOf(e))})`);
   if (e.backFor) { const lb = S.elements.find(x => x.id === e.backFor); if (lb) parts.push(`wysłona do lightboxa ${markOf(lb)}`); }
   if (needsSplit(e)) parts.push('dzielony (krótszy bok ponad 150 cm)');
@@ -8667,7 +8668,12 @@ function orderLine(e) {
   const note = e.ufKey ? String(e.notes || '').replace(/(^|· )K-Frame(?: · |: )/g, '$1') : e.notes;
   if (note && !(hasDoor(e) && /^\s*\+?\s*drzwi\s*\.?\s*$/i.test(note))) parts.push(note);
   if (e.typeId === 'blackback' && !e.seg && !e.wyslona && !e.doorFor) parts.push('docięty do wymiaru'); // baner Blackback standard — na końcu linii
-  let line = `${markOf(e)}${e.name ? ' (' + e.name + ')' : ''}: ${parts.join(', ')}`;
+  const head0 = `${markOf(e)}${e.name ? ' (' + e.name + ')' : ''}`;
+  let line = `${head0}: ${parts.join(', ')}`;
+  if (e.multi && !e.doorFor && !e.backFor && !wys) {          // Multi: podgrupa — każda pozycja osobno (własna ilość), bez zbiorczego zapisu
+    const labs = multiLabels(e), tail = parts.slice(2).join(', ');
+    line = `${head0}: multi — ${labs.length} ${cpPl(labs.length, 'pozycja', 'pozycje', 'pozycji')}, razem ${e.qty || 1} szt.` + labs.map((lb, i) => `\n   ${lb}: ${[parts[0], pieceQty(e, i) + ' szt.', tail].filter(Boolean).join(', ')}`).join('');
+  }
   // element złożony: drugi typ w osobnej linii pod spodem
   if (hasCombo(e)) {
     const c = comboEl(e), ct = typeById(c.typeId);
@@ -12658,8 +12664,6 @@ function openExportDialog() {
   const what = [
     ['a3', '🗺', 'Index A3', 'wizki obok siebie + rozpiska graficzna, jedna strona A3', true],
     ['a4', '📋', 'Tabela A4', 'lista elementów z wymiarami i podsumowaniem, osobna kartka A4', true],
-    ['csv', '📊', 'Excel (CSV)', 'lista elementów do arkusza', false],
-    ['json', '💾', 'JSON', 'pełna kopia danych projektu', false],
     ['tex', '🖼', 'Tekstury do Maxa', 'pliki JPG grafik elementów do wybranego folderu: znak_wymiar_typ.jpg (nadpisuje bez pytania)', false],
   ];
   const m = openModal({
