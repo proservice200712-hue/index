@@ -12658,6 +12658,13 @@ function openTodos() {
   $('todo-add').onclick = add;
   $('todo-in').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); add(); } });
 }
+// tekstury: ile plików jest w danym zakresie (elementy Ultra Frame liczą się tylko do zakresu „Ultra-Frame”)
+const texIn = c => { const k = EXP_SCOPE; EXP_UFEL = true; EXP_SCOPE = [c]; try { return texItems().length; } finally { EXP_UFEL = false; EXP_SCOPE = k; } };
+const TEX_CATS = [['classic', 'Klasyczny index'], ['hang', 'Podwieszenie'], ['uf', 'Ultra-Frame']];
+function texEmptyHint() {
+  const where = TEX_CATS.map(([k, n]) => [n, texIn(k)]).filter(x => x[1]);
+  return 'W zaznaczonym zakresie nie ma elementów z wklejoną grafiką.' + (where.length ? ' Grafiki są w zakresie: ' + where.map(([n, c]) => `${n} (${c})`).join(', ') + ' — zaznacz go.' : ' W tym stoisku żaden element nie ma jeszcze wklejonej grafiki.');
+}
 function openExportDialog() {
   if (!S.project) return;
   const p = S.project, nextV = (Number(p.indexVersion) || 0) + 1;
@@ -12705,7 +12712,7 @@ function openExportDialog() {
     prevFor = w + lang + zoom + cats.join() + S.photos.map(p => p.noExp ? 'x' : 'o').join(''); const nr = ++prevNr, box = $('exp-prev'); EXP_SCOPE = cats.slice();
     if (w === 'tex') {
       let its; EXP_UFEL = true; try { its = texItems(); } finally { EXP_UFEL = false; }
-      box.innerHTML = its.length ? `<pre class="exp-txt">${esc(its.slice(0, 12).map(i => i.name).join('\n'))}${its.length > 12 ? '\n… (' + its.length + ' plików)' : ''}</pre>` : '<div class="hint">W tym zakresie nie ma elementów z wklejoną grafiką.</div>';
+      box.innerHTML = its.length ? `<pre class="exp-txt">${esc(its.slice(0, 12).map(i => i.name).join('\n'))}${its.length > 12 ? '\n… (' + its.length + ' plików)' : ''}</pre>` : `<div class="hint">${esc(texEmptyHint())}</div>`;
       return;
     }
     if (w === 'csv' || w === 'json') {
@@ -12755,7 +12762,11 @@ function openExportDialog() {
     $('exp-go').textContent = w === 'tex' ? '🖼 Eksportuj do folderu…' : mode === 'print' ? '🖨 Drukuj' : '💾 Zapisz';
     preview();
   };
-  m.el.querySelectorAll('.exp-opt').forEach(x => x.onclick = () => { w = x.dataset.w; sync(); });
+  m.el.querySelectorAll('.exp-opt').forEach(x => x.onclick = () => {
+    w = x.dataset.w;
+    if (w === 'tex') { const c = TEX_CATS.map(t => t[0]).filter(k => texIn(k) > 0); if (c.length) cats = c; }          // od razu zaznaczamy zakresy, w których są grafiki
+    sync();
+  });
   m.el.querySelectorAll('.exp-m[data-m]').forEach(x => x.onclick = () => { if (!x.disabled) { mode = x.dataset.m; sync(); } });
   m.el.querySelectorAll('.exp-m[data-l]').forEach(x => x.onclick = () => { lang = x.dataset.l; sync(); });
   m.el.querySelectorAll('.exp-chk input').forEach(x => x.onchange = () => { const c = x.dataset.cat; cats = ['classic', 'hang', 'uf'].filter(k => k === c ? x.checked : cats.includes(k)); if (!cats.length) cats = [c]; sync(); });       // zawsze co najmniej jeden zakres
@@ -12764,7 +12775,7 @@ function openExportDialog() {
   $('exp-go').onclick = async () => {
     if (w === 'tex') {          // wybór folderu musi nastąpić od razu po kliknięciu (zgoda przeglądarki wymaga gestu użytkownika)
       let its; EXP_UFEL = true; try { EXP_SCOPE = cats.slice(); its = texItems(); } finally { EXP_UFEL = false; EXP_SCOPE = 'all'; }
-      if (!its.length) return toast('W tym zakresie nie ma elementów z wklejoną grafiką', 'error');
+      if (!its.length) return toast(texEmptyHint(), 'error', 7000);
       let dirp = null; if (window.showDirectoryPicker) { try { dirp = await window.showDirectoryPicker({ mode: 'readwrite', id: 'index-tekstury' }); } catch (e) { return; } }
       m.close(); return exportTextures(its, dirp);
     }
