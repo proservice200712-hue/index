@@ -11229,10 +11229,10 @@ function ufMeasAt(px, py) {
 // ---------- przyłącza i oświetlenie na stoisku (prawy klawisz na planie): dymki AIR / woda / rozdzielnia, punkt podwieszenia, lampki ----------
 // elementy w UF.d.svc: { id, t, x, y, [h] [o] [fl] [auto] } — x, y w mm na planie stoiska; widać je na planie i na rysunkach technicznych
 const UF_SVC = { air: ['💨', 'Powietrze (AIR)', '#0e9fd8'], water: ['💧', 'Woda', '#0e9fd8'], power: ['⚡', 'Rozdzielnia', '#e0301e'] };
-const UF_SVCN = { air: ['💨', 'Powietrze (AIR)'], water: ['💧', 'Woda'], power: ['⚡', 'Rozdzielnia'], hang: ['⊕', 'Punkt podwieszenia'], lampS: ['▮', 'Szufelka'], lampP: ['◉', 'Lampa punktowa'], lampH: ['☀', 'Halogen'], sockS: ['🔌', 'Gniazdo prądowe pojedyncze'], sockD: ['🔌', 'Gniazdo prądowe podwójne (x2)'] };
+const UF_SVCN = { air: ['💨', 'Powietrze (AIR)'], water: ['💧', 'Woda'], power: ['⚡', 'Rozdzielnia'], hang: ['⊕', 'Punkt podwieszenia'], ramp: ['♿', 'Podjazd dla niepełnosprawnych (1×1 m)'], lampS: ['▮', 'Szufelka'], lampP: ['◉', 'Lampa punktowa'], lampH: ['☀', 'Halogen'], sockS: ['🔌', 'Gniazdo prądowe pojedyncze'], sockD: ['🔌', 'Gniazdo prądowe podwójne (x2)'] };
 const UF_OUT = [[0, 1], [-1, 0], [0, -1], [1, 0]];          // kierunek „od ścianki” szufelki: 0 = w dół planu, 1 = w lewo, 2 = w górę, 3 = w prawo
 const ufIsLamp = t => t === 'lampS' || t === 'lampP' || t === 'lampH';
-const ufRotT = t => t === 'lampS' || t === 'lampH' || t === 'sockS' || t === 'sockD';
+const ufRotT = t => t === 'ramp' || t === 'lampS' || t === 'lampH' || t === 'sockS' || t === 'sockD';
 const ufHaloO = m => { if (m.o != null) return m.o; try { const f = ufNearFace(m.x, m.y, 700); return f ? f.o : 0; } catch (e) { return 0; } };
 const ufIsSock = t => t === 'sockS' || t === 'sockD';
 const ufHangDef = () => 3000;
@@ -11300,22 +11300,31 @@ const ufHLab = h => 'H' + String(fromMM(h)).replace('.', ',') + UNIT();
 // wymiary punktów podwieszenia: od najbliższego narożnika stoiska (dwie linie) oraz do najbliższego sąsiedniego punktu
 function ufHangDims(g, list, X, Y, fs, st) {
   fs = fs * 1.2;          // napisy i strzałki wymiarów o 20% większe
-  const pts = list.filter(m => (m.t === 'hang' || UF_SVC[m.t] || ufIsSock(m.t)) && !m.nodim), hp = pts.filter(m => m.t === 'hang'); if (!pts.length || !st) return;      // wymiar można usunąć (m.nodim)
+  const pts = list.filter(m => (m.t === 'hang' || m.t === 'ramp' || UF_SVC[m.t] || ufIsSock(m.t)) && !m.nodim), hp = pts.filter(m => m.t === 'hang'); if (!pts.length || !st) return;      // wymiar można usunąć (m.nodim)
   const F = 'Segoe UI, Arial, sans-serif', teal = '#2c7a7b', ora = '#c05621';
   const lab = (txt, x, y, col) => { g.save(); g.font = `700 ${fs}px ${F}`; const w = g.measureText(txt).width + 6; g.fillStyle = 'rgba(255,255,255,.92)'; g.fillRect(x - w / 2, y - fs / 2 - 1, w, fs + 2); g.fillStyle = col; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, x, y + 0.5); g.restore(); };
-  const line = (x1, y1, x2, y2, col, txt) => { const len = Math.hypot(x2 - x1, y2 - y1); if (len < 3) return; drawArrowLine(g, x1, y1, x2, y2, Math.min(fs * 0.7, len / 3), col, Math.max(1, fs * 0.09)); if (len > fs * 2.6) lab(txt, (x1 + x2) / 2, (y1 + y2) / 2, col); };
+  // sx, sy: w którą stronę odsunąć napis, gdy odcinek jest za krótki, by zmieścić go w środku (napis jest zawsze pokazany)
+  const line = (x1, y1, x2, y2, col, txt, sx, sy) => {
+    const len = Math.hypot(x2 - x1, y2 - y1); if (len < 0.5) return; const lw = Math.max(1, fs * 0.09), mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+    if (len > 9) drawArrowLine(g, x1, y1, x2, y2, Math.min(fs * 0.7, len / 3), col, lw);
+    else { const nx = -(y2 - y1) / len, ny = (x2 - x1) / len, tk = fs * 0.5; g.save(); g.strokeStyle = col; g.lineWidth = lw; g.beginPath(); g.moveTo(x1 - nx * tk, y1 - ny * tk); g.lineTo(x1 + nx * tk, y1 + ny * tk); g.moveTo(x2 - nx * tk, y2 - ny * tk); g.lineTo(x2 + nx * tk, y2 + ny * tk); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); g.restore(); }
+    if (len > fs * 2.6) return lab(txt, mx, my, col);
+    if (sx == null) { const hz = Math.abs(x2 - x1) >= Math.abs(y2 - y1); sx = hz ? 0 : 1; sy = hz ? 1 : 0; }
+    g.save(); g.font = `700 ${fs}px ${F}`; const tw = g.measureText(txt).width + 6; g.restore();
+    lab(txt, mx + sx * (sx ? tw / 2 + fs * 0.3 : 0), my + sy * (sy ? fs * 1.1 : 0), col);
+  };
   // wymiary od najbliższego narożnika — POZA stoiskiem: linia wymiarowa wzdłuż krawędzi stoiska (po jej zewnętrznej stronie), od punktu linia pomocnicza na zewnątrz
   const ext = (x1, y1, x2, y2) => { g.save(); g.strokeStyle = '#a0aec0'; g.lineWidth = 1; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); g.restore(); };
   const o0 = fs * 2.2, stp = fs * 2.0, rowH = {}, rowV = {};
-  const info = pts.map(m => ({ m, cx: m.x < st.L / 2 ? 0 : st.L, cy: m.y < st.D / 2 ? 0 : st.D }));
-  info.slice().sort((a, b) => Math.abs(a.m.x - a.cx) - Math.abs(b.m.x - b.cx)).forEach(q => { const k = q.cy; q.ih = rowH[k] = (rowH[k] == null ? 0 : rowH[k] + 1); });          // krótsze wymiary bliżej krawędzi
-  info.slice().sort((a, b) => Math.abs(a.m.y - a.cy) - Math.abs(b.m.y - b.cy)).forEach(q => { const k = q.cx; q.iv = rowV[k] = (rowV[k] == null ? 0 : rowV[k] + 1); });
-  info.forEach(({ m, cx, cy, ih, iv }) => {
-    const ys = Y(cy) + (cy === 0 ? -1 : 1) * (o0 + ih * stp), xs = X(cx) + (cx === 0 ? -1 : 1) * (o0 + iv * stp), px = X(m.x), py = Y(m.y);
+  const info = pts.map(m => { const hs = m.t === 'ramp' ? (m.sz || 1000) / 2 : 0, cx = m.x < st.L / 2 ? 0 : st.L, cy = m.y < st.D / 2 ? 0 : st.D; return { m, cx, cy, rx: m.x + (cx === 0 ? -hs : hs), ry: m.y + (cy === 0 ? -hs : hs) }; });          // rampa: wymiar do jej krawędzi, nie do środka
+  info.slice().sort((a, b) => Math.abs(a.rx - a.cx) - Math.abs(b.rx - b.cx)).forEach(q => { const k = q.cy; q.ih = rowH[k] = (rowH[k] == null ? 0 : rowH[k] + 1); });          // krótsze wymiary bliżej krawędzi
+  info.slice().sort((a, b) => Math.abs(a.ry - a.cy) - Math.abs(b.ry - b.cy)).forEach(q => { const k = q.cx; q.iv = rowV[k] = (rowV[k] == null ? 0 : rowV[k] + 1); });
+  info.forEach(({ m, cx, cy, ih, iv, rx, ry }) => {
+    const ys = Y(cy) + (cy === 0 ? -1 : 1) * (o0 + ih * stp), xs = X(cx) + (cx === 0 ? -1 : 1) * (o0 + iv * stp), px = X(rx), py = Y(ry);
     ext(px, py, px, ys + (cy === 0 ? -fs * 0.4 : fs * 0.4)); ext(X(cx), Y(cy), X(cx), ys + (cy === 0 ? -fs * 0.4 : fs * 0.4));
-    line(X(cx), ys, px, ys, teal, lenPL(Math.round(Math.abs(m.x - cx) * 10) / 10));
+    line(X(cx), ys, px, ys, teal, lenPL(Math.round(Math.abs(rx - cx) * 10) / 10), 0, cy === 0 ? -1 : 1);
     ext(px, py, xs + (cx === 0 ? -fs * 0.4 : fs * 0.4), py); ext(X(cx), Y(cy), xs + (cx === 0 ? -fs * 0.4 : fs * 0.4), Y(cy));
-    line(xs, Y(cy), xs, py, teal, lenPL(Math.round(Math.abs(m.y - cy) * 10) / 10));
+    line(xs, Y(cy), xs, py, teal, lenPL(Math.round(Math.abs(ry - cy) * 10) / 10), cx === 0 ? -1 : 1, 0);
   });
   const seen = new Set(), off = fs * 1.4;
   hp.forEach(a => {
@@ -11355,6 +11364,15 @@ function ufSvcPaint(g, list, X, Y, S, hits, o = {}) {
       g.save(); g.font = `700 ${fs}px ${F}`; const tx = ufHLab(m.h == null ? ufHangDef() : m.h), w = g.measureText(tx).width + 6;
       g.fillStyle = 'rgba(255,255,255,.92)'; g.fillRect(px + R * 1.1, py - R * 1.1 - fs - 2, w, fs + 4); g.fillStyle = '#276a07'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(tx, px + R * 1.1 + 3, py - R * 1.1 - fs / 2); g.restore();
       bb = { x: px - R * 1.8, y: py - R * 1.8, w: R * 3.6, h: R * 3.6 };
+    } else if (m.t === 'ramp') {          // podjazd dla niepełnosprawnych 1 × 1 m: niebieskie pole z literą P i strzałką wjazdu (od strony o)
+      const hw = (m.sz || 1000) / 2 * s, ov = UF_OUT[(m.o || 0) % 4], al = Math.max(28, 450 * s), hd = Math.max(9, 170 * s), pp = [-ov[1], ov[0]];
+      g.save(); g.fillStyle = 'rgba(66,153,225,.30)'; g.strokeStyle = '#2b6cb0'; g.lineWidth = Math.max(1.5, 5 * s); g.fillRect(px - hw, py - hw, 2 * hw, 2 * hw); g.strokeRect(px - hw, py - hw, 2 * hw, 2 * hw);
+      g.fillStyle = '#1e4e8c'; g.font = `800 ${Math.max(10, hw * 1.25)}px ${F}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('P', px, py + hw * 0.04);
+      const sx0 = px + ov[0] * (hw + al), sy0 = py + ov[1] * (hw + al), tx = px + ov[0] * (hw + 3), ty = py + ov[1] * (hw + 3);
+      g.strokeStyle = '#1e4e8c'; g.lineWidth = Math.max(2, 7 * s); g.beginPath(); g.moveTo(sx0, sy0); g.lineTo(tx + ov[0] * hd * 0.8, ty + ov[1] * hd * 0.8); g.stroke();
+      g.beginPath(); g.moveTo(tx, ty); g.lineTo(tx + ov[0] * hd + pp[0] * hd * 0.45, ty + ov[1] * hd + pp[1] * hd * 0.45); g.lineTo(tx + ov[0] * hd - pp[0] * hd * 0.45, ty + ov[1] * hd - pp[1] * hd * 0.45); g.closePath(); g.fill();
+      g.restore();
+      const x0 = Math.min(px - hw, sx0), x1 = Math.max(px + hw, sx0), y0 = Math.min(py - hw, sy0), y1 = Math.max(py + hw, sy0); bb = { x: x0 - 3, y: y0 - 3, w: x1 - x0 + 6, h: y1 - y0 + 6 };
     } else if (ufIsLamp(m.t)) { const oo = m.t === 'lampH' ? ufHaloO(m) : m.o; ufLampSym(g, m.t, px, py, k, oo); bb = ufLampBox(m.t, px, py, k, oo); }
     else if (ufIsSock(m.t)) { ufSockSym(g, m.t, px, py, k, m.o); bb = ufLampBox(m.t, px, py, k, m.o); }
     else return;
@@ -11380,6 +11398,7 @@ function ufNearFace(wx, wy, maxD) {
 function ufSvcAdd(k, wx, wy) {
   ufPush(); const m = { id: ufUid(), t: k, x: Math.round(wx), y: Math.round(wy) };
   if (k === 'hang') m.h = ufHangDef();
+  if (k === 'ramp') { const st = UF.d.stand, dn = [wy, st.D - wy, wx, st.L - wx], im = dn.indexOf(Math.min(...dn)); m.sz = 1000; m.o = [2, 0, 1, 3][im]; }          // wjazd od najbliższej krawędzi stoiska
   if (UF_SVC[k]) { m.bx = m.x + 450; m.by = m.y - 550; }
   if (k === 'lampH') { const f = ufNearFace(wx, wy, 700); m.o = f ? f.o : 0; }
   if (k === 'lampS' || ufIsSock(k)) { const f = ufNearFace(wx, wy, 600); if (f) { m.x = Math.round(f.x); m.y = Math.round(f.y); m.o = f.o; } else m.o = 0; }
@@ -11416,7 +11435,7 @@ function ufSvcKey(e, k) {
 // przyciski „dodaj w tym miejscu” doklejone do menu prawego klawisza
 function ufSvcAppend(m, wx, wy) {
   const btn = k => `<button type="button" data-svc="${k}">${UF_SVCN[k][0]} ${UF_SVCN[k][1]}</button>`, hasL = (UF.d.svc || []).some(x => ufIsLamp(x.t));
-  m.insertAdjacentHTML('beforeend', '<div class="mm-sep"></div><div class="mm-h">dodaj w tym miejscu</div>' + ['air', 'water', 'power'].map(btn).join('') + '<div class="mm-sep"></div>' + ['sockS', 'sockD'].map(btn).join('') + '<div class="mm-sep"></div>' + btn('hang')
+  m.insertAdjacentHTML('beforeend', '<div class="mm-sep"></div><div class="mm-h">dodaj w tym miejscu</div>' + ['air', 'water', 'power'].map(btn).join('') + '<div class="mm-sep"></div>' + ['sockS', 'sockD', 'ramp'].map(btn).join('') + '<div class="mm-sep"></div>' + btn('hang')
     + '<div class="mm-sep"></div>' + ['lampS', 'lampP', 'lampH'].map(btn).join('') + '<button type="button" data-lauto="1">💡 Rozmieść lampki automatycznie</button>' + (hasL ? '<button type="button" class="mm-del" data-ldel="1">🗑 Usuń wszystkie lampki</button>' : ''));
   m.querySelectorAll('[data-svc]').forEach(b => b.onclick = () => ufSvcAdd(b.dataset.svc, wx, wy));
   m.querySelector('[data-lauto]').onclick = () => { closeMarkMenu(); ufLampsAuto(); };
@@ -11440,7 +11459,7 @@ function ufSvcEditMenu(e, sv) {
   } else h += '<div class="hint" style="padding:2px 10px 4px">strzałki przesuwają ramkę razem ze strzałką o „Krok strzałek”; przeciągnij ramkę albo grot strzałki (grot = punkt, od którego liczy się wymiar)</div>';
   if (ufRotT(sv.t)) h += '<button type="button" data-srot="1">↻ Obróć o 90° (R)</button>';
   if (UF_SVC[sv.t]) h += '<button type="button" data-sfl="1">↔ Ramka po drugiej stronie strzałki</button>';
-  if (sv.t === 'hang' || UF_SVC[sv.t] || ufIsSock(sv.t)) h += `<button type="button" data-sdim="1">${sv.nodim ? '↺ Przywróć wymiar' : '✂ Usuń wymiar'}</button>`;
+  if (sv.t === 'hang' || sv.t === 'ramp' || UF_SVC[sv.t] || ufIsSock(sv.t)) h += `<button type="button" data-sdim="1">${sv.nodim ? '↺ Przywróć wymiar' : '✂ Usuń wymiar'}</button>`;
   h += '<div class="mm-sep"></div><button type="button" class="mm-del" data-sdel="1">🗑 Usuń</button>';
   if (ufIsLamp(sv.t)) h += '<button type="button" class="mm-del" data-ldel="1">🗑 Usuń wszystkie lampki</button>';
   m.innerHTML = h; document.body.appendChild(m); const rc = m.getBoundingClientRect();
@@ -12203,7 +12222,7 @@ function ufTechRender(mode) {
     }
     // wymiary całkowite: długość i głębokość stoiska
     dim([X(0), Y(0)], [X(L), Y(0)], 0, -1, 135, `${num(L)}`, '#1a202c', 28); dim([X(0), Y(0)], [X(0), Y(D)], -1, 0, 135, `${num(D)}`, '#1a202c', 28);
-    if (MED) ufSvcPaint(g, d.svc, X, Y, 96, null, { fs: 26, st });          // media: przyłącza, gniazdka, punkty podwieszenia, lampy
+    ufSvcPaint(g, MED ? d.svc : (d.svc || []).filter(m => m.t === 'ramp'), X, Y, 96, null, { fs: 26, st });          // Rys-media: wszystko; Rys-tech: tylko podjazd (element podłogi)
     txt(MED ? 'turkusowy — położenie od najbliższego narożnika stoiska · pomarańczowy — odległości między punktami podwieszenia · czarny — wymiary stoiska' : 'zielony — pojedyncze ścianki (moduły) · niebieski — długość lica × wysokość (jak na planie) · czarny — wymiary stoiska' + ((d.meas || []).length ? ' · różowy — pomiary miarką' : ''), bx + 18, by + bh - 18, 20, '#4a5568', 'left', 'middle', 500);
   }
   if (MED) return cv;          // rysunek mediów: sam widok z góry, bez rzutów ścianek
