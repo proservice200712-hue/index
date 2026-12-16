@@ -11248,9 +11248,11 @@ function ufMeasAt(px, py) {
 // ---------- przyłącza i oświetlenie na stoisku (prawy klawisz na planie): dymki AIR / woda / rozdzielnia, punkt podwieszenia, lampki ----------
 // elementy w UF.d.svc: { id, t, x, y, [h] [o] [fl] [auto] } — x, y w mm na planie stoiska; widać je na planie i na rysunkach technicznych
 const UF_SVC = { air: ['💨', 'Powietrze (AIR)', '#0e9fd8'], water: ['💧', 'Woda', '#0e9fd8'], power: ['⚡', 'Rozdzielnia', '#e0301e'] };
-const UF_SVCN = { air: ['💨', 'Powietrze (AIR)'], water: ['💧', 'Woda'], power: ['⚡', 'Rozdzielnia'], hang: ['⊕', 'Punkt podwieszenia'], ramp: ['♿', 'Podjazd dla niepełnosprawnych (1×1 m)'], lampS: ['▮', 'Szufelka'], lampP: ['◉', 'Lampa punktowa'], lampH: ['☀', 'Halogen'], sockS: ['🔌', 'Gniazdo prądowe pojedyncze'], sockD: ['🔌', 'Gniazdo prądowe podwójne (x2)'] };
+const UF_SVCN = { air: ['💨', 'Powietrze (AIR)'], water: ['💧', 'Woda'], power: ['⚡', 'Rozdzielnia'], hang: ['⊕', 'Punkt podwieszenia'], ramp: ['♿', 'Podjazd dla niepełnosprawnych (domyślnie 1×1 m)'], lampS: ['▮', 'Szufelka'], lampP: ['◉', 'Lampa punktowa'], lampH: ['☀', 'Halogen'], sockS: ['🔌', 'Gniazdo prądowe pojedyncze'], sockD: ['🔌', 'Gniazdo prądowe podwójne (x2)'] };
 const UF_OUT = [[0, 1], [-1, 0], [0, -1], [1, 0]];          // kierunek „od ścianki” szufelki: 0 = w dół planu, 1 = w lewo, 2 = w górę, 3 = w prawo
 const ufIsLamp = t => t === 'lampS' || t === 'lampP' || t === 'lampH';
+// podjazd: sz = szerokość (poprzecznie do wjazdu), sd = głębokość (wzdłuż wjazdu), domyślnie 1000 × 1000; zwraca połowy boków w osiach X i Y planu [mm]
+const ufRampHalf = m => { const w = (m.sz || 1000) / 2, dp = (m.sd || m.sz || 1000) / 2; return (m.o || 0) % 2 === 0 ? [w, dp] : [dp, w]; };
 const ufRotT = t => t === 'ramp' || t === 'lampS' || t === 'lampH' || t === 'sockS' || t === 'sockD';
 const ufHaloO = m => { if (m.o != null) return m.o; try { const f = ufNearFace(m.x, m.y, 700); return f ? f.o : 0; } catch (e) { return 0; } };
 const ufIsSock = t => t === 'sockS' || t === 'sockD';
@@ -11335,7 +11337,7 @@ function ufHangDims(g, list, X, Y, fs, st) {
   // wymiary od najbliższego narożnika — POZA stoiskiem: linia wymiarowa wzdłuż krawędzi stoiska (po jej zewnętrznej stronie), od punktu linia pomocnicza na zewnątrz
   const ext = (x1, y1, x2, y2) => { g.save(); g.strokeStyle = '#a0aec0'; g.lineWidth = 1; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); g.restore(); };
   const o0 = fs * 2.2, stp = fs * 2.0, rowH = {}, rowV = {};
-  const info = pts.map(m => { const hs = m.t === 'ramp' ? (m.sz || 1000) / 2 : 0, cx = m.x < st.L / 2 ? 0 : st.L, cy = m.y < st.D / 2 ? 0 : st.D; return { m, cx, cy, rx: m.x + (cx === 0 ? -hs : hs), ry: m.y + (cy === 0 ? -hs : hs) }; });          // rampa: wymiar do jej krawędzi, nie do środka
+  const info = pts.map(m => { const [hsx, hsy] = m.t === 'ramp' ? ufRampHalf(m) : [0, 0], cx = m.x < st.L / 2 ? 0 : st.L, cy = m.y < st.D / 2 ? 0 : st.D; return { m, cx, cy, rx: m.x + (cx === 0 ? -hsx : hsx), ry: m.y + (cy === 0 ? -hsy : hsy) }; });          // rampa: wymiar do jej krawędzi, nie do środka
   info.slice().sort((a, b) => Math.abs(a.rx - a.cx) - Math.abs(b.rx - b.cx)).forEach(q => { const k = q.cy; q.ih = rowH[k] = (rowH[k] == null ? 0 : rowH[k] + 1); });          // krótsze wymiary bliżej krawędzi
   info.slice().sort((a, b) => Math.abs(a.ry - a.cy) - Math.abs(b.ry - b.cy)).forEach(q => { const k = q.cx; q.iv = rowV[k] = (rowV[k] == null ? 0 : rowV[k] + 1); });
   info.forEach(({ m, cx, cy, ih, iv, rx, ry }) => {
@@ -11384,14 +11386,14 @@ function ufSvcPaint(g, list, X, Y, S, hits, o = {}) {
       g.fillStyle = 'rgba(255,255,255,.92)'; g.fillRect(px + R * 1.1, py - R * 1.1 - fs - 2, w, fs + 4); g.fillStyle = '#276a07'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(tx, px + R * 1.1 + 3, py - R * 1.1 - fs / 2); g.restore();
       bb = { x: px - R * 1.8, y: py - R * 1.8, w: R * 3.6, h: R * 3.6 };
     } else if (m.t === 'ramp') {          // podjazd dla niepełnosprawnych 1 × 1 m: niebieskie pole z literą P i strzałką wjazdu (od strony o)
-      const hw = (m.sz || 1000) / 2 * s, ov = UF_OUT[(m.o || 0) % 4], al = Math.max(28, 450 * s), hd = Math.max(9, 170 * s), pp = [-ov[1], ov[0]];
-      g.save(); g.fillStyle = 'rgba(66,153,225,.30)'; g.strokeStyle = '#2b6cb0'; g.lineWidth = Math.max(1.5, 5 * s); g.fillRect(px - hw, py - hw, 2 * hw, 2 * hw); g.strokeRect(px - hw, py - hw, 2 * hw, 2 * hw);
+      const [hx0, hy0] = ufRampHalf(m), hwx = hx0 * s, hwy = hy0 * s, hw = Math.min(hwx, hwy), ov = UF_OUT[(m.o || 0) % 4], hin = ov[0] !== 0 ? hwx : hwy, al = Math.max(28, 450 * s), hd = Math.max(9, 170 * s), pp = [-ov[1], ov[0]];
+      g.save(); g.fillStyle = 'rgba(66,153,225,.30)'; g.strokeStyle = '#2b6cb0'; g.lineWidth = Math.max(1.5, 5 * s); g.fillRect(px - hwx, py - hwy, 2 * hwx, 2 * hwy); g.strokeRect(px - hwx, py - hwy, 2 * hwx, 2 * hwy);
       g.fillStyle = '#1e4e8c'; g.font = `800 ${Math.max(10, hw * 1.25)}px ${F}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('P', px, py + hw * 0.04);
-      const sx0 = px + ov[0] * (hw + al), sy0 = py + ov[1] * (hw + al), tx = px + ov[0] * (hw + 3), ty = py + ov[1] * (hw + 3);
+      const sx0 = px + ov[0] * (hin + al), sy0 = py + ov[1] * (hin + al), tx = px + ov[0] * (hin + 3), ty = py + ov[1] * (hin + 3);
       g.strokeStyle = '#1e4e8c'; g.lineWidth = Math.max(2, 7 * s); g.beginPath(); g.moveTo(sx0, sy0); g.lineTo(tx + ov[0] * hd * 0.8, ty + ov[1] * hd * 0.8); g.stroke();
       g.beginPath(); g.moveTo(tx, ty); g.lineTo(tx + ov[0] * hd + pp[0] * hd * 0.45, ty + ov[1] * hd + pp[1] * hd * 0.45); g.lineTo(tx + ov[0] * hd - pp[0] * hd * 0.45, ty + ov[1] * hd - pp[1] * hd * 0.45); g.closePath(); g.fill();
       g.restore();
-      const x0 = Math.min(px - hw, sx0), x1 = Math.max(px + hw, sx0), y0 = Math.min(py - hw, sy0), y1 = Math.max(py + hw, sy0); bb = { x: x0 - 3, y: y0 - 3, w: x1 - x0 + 6, h: y1 - y0 + 6 };
+      const x0 = Math.min(px - hwx, sx0), x1 = Math.max(px + hwx, sx0), y0 = Math.min(py - hwy, sy0), y1 = Math.max(py + hwy, sy0); bb = { x: x0 - 3, y: y0 - 3, w: x1 - x0 + 6, h: y1 - y0 + 6 };
     } else if (ufIsLamp(m.t)) { const oo = m.t === 'lampH' ? ufHaloO(m) : m.o; ufLampSym(g, m.t, px, py, k, oo); bb = ufLampBox(m.t, px, py, k, oo); }
     else if (ufIsSock(m.t)) { ufSockSym(g, m.t, px, py, k, m.o); bb = ufLampBox(m.t, px, py, k, m.o); }
     else return;
@@ -11475,6 +11477,9 @@ function ufSvcEditMenu(e, sv) {
     const cx = sv.x < st.L / 2 ? 0 : st.L, cy = sv.y < st.D / 2 ? 0 : st.D, inp = (k, lab, v) => `<div style="display:flex;align-items:center;gap:6px;padding:3px 10px"><span style="min-width:96px">${lab}</span><input type="text" inputmode="decimal" data-hf="${k}" value="${numIn(fromMM(v))}" style="width:72px;padding:3px 6px;font-weight:700;text-align:center"> ${UNIT()}</div>`;
     h += inp('h', 'wysokość H', sv.h == null ? ufHangDef() : sv.h) + `<div class="hint" style="padding:4px 10px 0">od narożnika ${cy === 0 ? 'górnego' : 'dolnego'} ${cx === 0 ? 'lewego' : 'prawego'}:</div>` + inp('x', 'w poziomie', Math.abs(sv.x - cx)) + inp('y', 'w pionie', Math.abs(sv.y - cy))
       + '<div style="padding:4px 10px 6px"><button type="button" data-hok="1">✓ Zatwierdź</button></div><div class="hint" style="padding:0 10px 6px">strzałki na klawiaturze przesuwają punkt o „Krok strzałek”</div>';
+  } else if (sv.t === 'ramp') {
+    const inp = (k, lab, v) => `<div style="display:flex;align-items:center;gap:6px;padding:3px 10px"><span style="min-width:112px">${lab}</span><input type="text" inputmode="decimal" data-rf="${k}" value="${numIn(fromMM(v))}" style="width:72px;padding:3px 6px;font-weight:700;text-align:center"> <span style="color:var(--gray)">${UNIT()}</span></div>`;
+    h += inp('sz', 'szerokość (poprzecznie)', sv.sz || 1000) + inp('sd', 'długość (w stronę wjazdu)', sv.sd || sv.sz || 1000) + '<div style="padding:4px 10px 6px"><button type="button" data-rok="1">✓ Zatwierdź wymiar</button></div><div class="hint" style="padding:0 10px 6px">strzałki na klawiaturze przesuwają podjazd o „Krok strzałek”</div>';
   } else h += '<div class="hint" style="padding:2px 10px 4px">strzałki przesuwają ramkę razem ze strzałką o „Krok strzałek”; przeciągnij ramkę albo grot strzałki (grot = punkt, od którego liczy się wymiar)</div>';
   if (ufRotT(sv.t)) h += '<button type="button" data-srot="1">↻ Obróć o 90° (R)</button>';
   if (UF_SVC[sv.t]) h += '<button type="button" data-sfl="1">↔ Ramka po drugiej stronie strzałki</button>';
@@ -11490,6 +11495,16 @@ function ufSvcEditMenu(e, sv) {
   if (q('[data-ldel]')) q('[data-ldel]').onclick = ufLampsClear;
   if (q('[data-sdim]')) q('[data-sdim]').onclick = () => { ufPush(); if (sv.nodim) delete sv.nodim; else sv.nodim = 1; closeMarkMenu(); ufChanged(); };
   q('[data-sdel]').onclick = () => { ufPush(); UF.d.svc = UF.d.svc.filter(x => x !== sv); UF.selSvc = null; closeMarkMenu(); ufChanged(); };
+  if (sv.t === 'ramp') {
+    const rv = k => { const c = calcVal(q(`[data-rf="${k}"]`).value.trim()); return c === '' ? NaN : toMM(c); };
+    const rgo = () => {
+      const a = rv('sz'), b = rv('sd'); if (![a, b].every(Number.isFinite) || a < 300 || b < 300) return toast('Wpisz wymiary podjazdu (co najmniej 30 cm) — liczbę albo działanie', 'error', 3500);
+      ufPush(); sv.sz = Math.round(a); sv.sd = Math.round(b); closeMarkMenu(); ufChanged();
+    };
+    q('[data-rok]').onclick = rgo;
+    m.querySelectorAll('[data-rf]').forEach(i => i.addEventListener('keydown', ev => { ev.stopPropagation(); if (ev.key === 'Enter') { ev.preventDefault(); rgo(); } else if (ev.key === 'Escape') { ev.preventDefault(); closeMarkMenu(); } }));
+    setTimeout(() => { const i = q('[data-rf="sz"]'); i.focus(); i.select(); }, 0);
+  }
   if (sv.t === 'hang') {
     const cx = sv.x < st.L / 2 ? 0 : st.L, cy = sv.y < st.D / 2 ? 0 : st.D, val = k => { const c = calcVal(q(`[data-hf="${k}"]`).value.trim()); return c === '' ? NaN : toMM(c); };
     const go = () => {
@@ -12420,8 +12435,9 @@ function ufProductionOpen() {
 async function ufGenerate(mode = 'photos') {
   if (UF.busy || !S.project) return;
   const layout = mode === 'layout', photosOnly = !layout;
-  const pid = S.project.id, runs = ufRuns();
-  if (!runs.length) return toast('Najpierw ułóż ścianki', 'error');
+  const pid = S.project.id, runs = ufRuns(), noWalls = !runs.length;          // bez ścianek: sam widok z góry podłogi (Generuj 3D)
+  if (noWalls && layout) return toast('Najpierw ułóż ścianki', 'error');
+  if (noWalls && !(ufFpOn() && ufFloorPlan(UF.d.stand.L, UF.d.stand.D, ufFpDir()).total)) return toast('Najpierw ułóż ścianki albo włącz podłogę (zakładka Podłoga)', 'error');
   const geoG = ufGeom(UF.d), multiDoor = geoG.faces.filter(fc => ufFaceSpec(fc).doors > 1).length;
   UF.busy = true; $('uf-go').disabled = true; $('uf-lay').disabled = true; const tt = toast(layout ? 'Rozmieszczam grafiki — tworzę elementy…' : 'Tworzę wizki 3D…', '', 60000);
   try {
@@ -12489,7 +12505,7 @@ async function ufGenerate(mode = 'photos') {
       jobs.push({ run: { key: c.key }, role: 'end', spec, ex, rec, mark, n: c.ends.length });
     });
     // wizki „widok 3D” z pulsującymi znacznikami już nie tworzymy — grafiki oznacza wizualizacja (płaskie, klikalne znaczniki); starsza wizka zostaje, jeśli jest
-    if (!ufRender3D({ W: 300, preview: true })) throw new Error('Brak ścianek do narysowania');
+    if (!noWalls && !ufRender3D({ W: 300, preview: true })) throw new Error('Brak ścianek do narysowania');
     let photoId = UF.d.photoId && S.photos.some(p => p.id === UF.d.photoId) ? UF.d.photoId : '';
     let ordMax = S.photos.reduce((m, p) => Math.max(m, p.order || 0), 0);
     // dawna osobna wizka z gołymi ramami — teraz to widok „szkielet” wizualizacji (przełącznik na niej)
@@ -12508,7 +12524,7 @@ async function ufGenerate(mode = 'photos') {
     }
     if (layout) addLog(pid, `Ultra Frame: rozmieszczenie grafik — ${nNew} nowych elementów, ${nUpd} zaktualizowanych`);
     // druga wizka: wizualizacja bez znaczników z przełącznikiem pełny (grafiki na ściankach) / szkielet (kratownica, gołe ramy z wymiarami) i orbitą
-    if (!layout) try {
+    if (!layout && !noWalls) try {
       const pC0 = UF.d.photoId3 && S.photos.find(p => p.id === UF.d.photoId3), mode = (pC0 && pC0.ufViz && pC0.vmode) || 'tex', cvC = await ufVizRender(mode, pC0 && pC0.vw);
       if (cvC) {
         const blobC = await new Promise(res => cvC.toBlob(res, 'image/png'));
@@ -12550,8 +12566,8 @@ async function ufGenerate(mode = 'photos') {
     const orphans = layout ? S.elements.filter(e => e.ufKey && !e.doorFor && !keep.has(e.ufKey + '|' + e.ufRole)) : [];
     UF.d.photoId = photoId; await ufSave(); setTimeout(() => { if (UF.open && UF.d) ufSave(); }, 3500);
     tt.remove();
-    toast(layout ? `Gotowe: ${nNew} nowych elementów, ${nUpd} zaktualizowanych — znaczniki widać na planie i na wizualizacji (po „Generuj 3D”)${multiDoor ? ' · w ściance z kilkoma drzwiami uwzględniono pierwsze' : ''}` : 'Gotowe: wizualizacja ze znacznikami i widok z góry zaktualizowane — elementy bez zmian; zamknij edytor (✕), aby je zobaczyć', 'success', 8000);
-    setTimeout(() => { const vz = UF.d.photoId3 && S.photos.some(p => p.id === UF.d.photoId3) ? UF.d.photoId3 : photoId; if (vz) { setCurrentPhoto(vz); fitView(); } ufDraw(); }, 600);
+    toast(layout ? `Gotowe: ${nNew} nowych elementów, ${nUpd} zaktualizowanych — znaczniki widać na planie i na wizualizacji (po „Generuj 3D”)${multiDoor ? ' · w ściance z kilkoma drzwiami uwzględniono pierwsze' : ''}` : (noWalls ? 'Gotowe: widok z góry podłogi (bez ścianek) — zamknij edytor (✕), aby go zobaczyć' : 'Gotowe: wizualizacja ze znacznikami i widok z góry zaktualizowane — elementy bez zmian; zamknij edytor (✕), aby je zobaczyć'), 'success', 8000);
+    setTimeout(() => { const vz = !noWalls && UF.d.photoId3 && S.photos.some(p => p.id === UF.d.photoId3) ? UF.d.photoId3 : (noWalls && UF.d.photoId4 && S.photos.some(p => p.id === UF.d.photoId4) ? UF.d.photoId4 : photoId); if (vz) { setCurrentPhoto(vz); fitView(); } ufDraw(); }, 600);
     if (orphans.length) {
       const ok = await confirmBox(`W ramce nie ma już ${orphans.length} elementów utworzonych wcześniej przez Ultra Frame: <b>${orphans.map(e => esc(markOf(e))).join(', ')}</b>. Usunąć je razem z drzwiami?`, 'Usuń');
       if (ok) for (const e of orphans) {
