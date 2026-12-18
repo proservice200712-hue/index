@@ -6804,7 +6804,7 @@ async function hangRender(el, mark, mode = 'tex', opts = {}) {      // mode: 'te
   else for (let a = 0; a < 360; a += 10) for (const z of [0, H]) ext.push(P(cx + R * Math.cos(a * DEG), cy + R * Math.sin(a * DEG), z));
   if (cab > 0) ext.push(P(cx, cy, H + cab));
   const minX = Math.min(...ext.map(p => p[0])), maxX = Math.max(...ext.map(p => p[0])), minY = Math.min(...ext.map(p => p[1])), maxY = Math.max(...ext.map(p => p[1]));
-  const M = 170, CW = 1700, bw = maxX - minX, bh = maxY - minY, s = Math.min((CW - 2 * M) / bw, 820 / bh), CH = Math.round(bh * s + 2 * M + 80);
+  const M = hangProf(el)[0] === 'ef80' && m === 'box' && W > 160 && D > 160 ? 250 : 170, CW = 1700, bw = maxX - minX, bh = maxY - minY, s = Math.min((CW - 2 * M) / bw, 820 / bh), CH = Math.round(bh * s + 2 * M + 80);
   const T = (x, y, z) => { const [X, Y] = P(x, y, z); return [M + (X - minX) * s, M + (Y - minY) * s]; };
   const cv = document.createElement('canvas'); cv.width = CW; cv.height = CH;
   const g = cv.getContext('2d'); g.lineJoin = 'round'; g.lineCap = 'round';
@@ -6836,8 +6836,9 @@ async function hangRender(el, mark, mode = 'tex', opts = {}) {      // mode: 'te
   };
   const railSeg = (a, b) => sty === 'r32' ? line(a, b, lw) : bar(a, b, lw);
   const wPost = sty === 'ef80' ? Math.max(lw * 1.7, Math.min(40, 80 * s * 2.4)) : lw;
-  const cornerPost = p => { const a = T(p[0], p[1], 0), b = T(p[0], p[1], H); sty === 'r32' ? line(a, b, lw) : bar(a, b, wPost); };      // słupek na końcu (EF: 80 × 80 mm)
-  const capPost = () => { if (sty !== 'ef80' || m !== 'box') return; const k = 55; [[0, 0], [W, 0], [W, D], [0, D]].forEach(([x, y]) => poly([T(x - k, y - k, H), T(x + k, y - k, H), T(x + k, y + k, H), T(x - k, y + k, H)], '#ffffff', '#2d3748')); };      // góra słupka 80 × 80
+  const efBox = sty === 'ef80' && m === 'box', inP = p => efBox ? [p[0] + (p[0] < cx ? 40 : -40), p[1] + (p[1] < cy ? 40 : -40)] : p;          // EF 80: słupek 80 × 80 mm stoi wewnątrz obrysu (zewnętrzny wymiar = grafika zewnętrzna)
+  const cornerPost = p => { const q = inP(p), a = T(q[0], q[1], 0), b = T(q[0], q[1], H); sty === 'r32' ? line(a, b, lw) : bar(a, b, wPost); };      // słupek na końcu (EF: 80 × 80 mm)
+  const capPost = () => { if (sty !== 'ef80' || m !== 'box') return; const k = 40; [[0, 0], [W, 0], [W, D], [0, D]].forEach(c0 => { const [x, y] = inP(c0); poly([T(x - k, y - k, H), T(x + k, y - k, H), T(x + k, y + k, H), T(x - k, y + k, H)], '#ffffff', '#2d3748'); }); };      // góra słupka 80 × 80
   const flatStrut = (p, dir) => {                                 // rozpórka płaska: wąski płaskownik w płaszczyźnie lica
     const fw = Math.max(25, Math.min(60, 40)) / 2, q = [T(p[0] - dir[0] * fw, p[1] - dir[1] * fw, 0), T(p[0] + dir[0] * fw, p[1] + dir[1] * fw, 0), T(p[0] + dir[0] * fw, p[1] + dir[1] * fw, H), T(p[0] - dir[0] * fw, p[1] - dir[1] * fw, H)];
     poly(q, '#e4e8ed', '#5b6678'); g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 1; g.beginPath(); g.moveTo((q[0][0] + q[1][0]) / 2, (q[0][1] + q[1][1]) / 2); g.lineTo((q[2][0] + q[3][0]) / 2, (q[2][1] + q[3][1]) / 2); g.stroke();
@@ -6873,7 +6874,13 @@ async function hangRender(el, mark, mode = 'tex', opts = {}) {      // mode: 'te
       [...backE, ...frontE].forEach(i => rail(0, i)); posts.forEach(post); [...backE, ...frontE].forEach(i => rail(H, i)); capPost();
     } else {
       if (!tex) backE.forEach(i => rail(0, i));                   // dół: tylne krawędzie — przy tkaninie niewidoczne
-      if (tex) { posts.forEach(post); backF.forEach(backFace); frontF.forEach(i => face(i, true)); if (sty === 'ef80') C.forEach(c => cornerPost(c)); }   // EF 80: słupki 80 × 80 na narożnikach na wierzchu tkaniny
+      if (tex) {          // EF 80: słupki narożne za tkaniną — grafika zewnętrzna biegnie na całą długość i nachodzi na słupki; od środka słupków nie widać, gdy jest zadruk wewnątrz
+        posts.filter(q => !(efBox && q.corner)).forEach(post);
+        if (efBox) back.filter(q => q.corner).concat(front.filter(q => q.corner)).forEach(q => cornerPost(q.p));
+        backF.forEach(backFace);
+        if (efBox && !hasIn) back.filter(q => q.corner).forEach(q => cornerPost(q.p));      // bez zadruku wewnątrz tylne słupki widać od środka
+        frontF.forEach(i => face(i, true));
+      }
       else back.forEach(post);                                    // szkielet — bez lic
       if (!tex) frontE.forEach(i => rail(0, i));                  // dół: przednie krawędzie — przy tkaninie zasłonięte nią
       if (!tex) front.forEach(post);
@@ -6976,8 +6983,10 @@ async function hangRender(el, mark, mode = 'tex', opts = {}) {      // mode: 'te
   if (m === 'box' || m === 'arc') {
     const southFront = sa * 0 + ca > 0, eastFront = sa > 0;
     const yE = southFront ? D : 0, xE = eastFront ? W : 0;
-    dim(T(0, yE, 0), T(W, yE, 0), sOff(0, southFront ? 1 : -1, 64), lenPL(W) + U);
-    dim(T(xE, D, 0), T(xE, 0, 0), sOff(eastFront ? 1 : -1, 0, 64), lenPL(D) + U);
+    const efd = efBox && W > 160 && D > 160, oT = efd ? 150 : 64;          // EF 80: dwa wymiary — między słupkami (bliżej) i całość (dalej)
+    if (efd) { dim(T(80, yE, 0), T(W - 80, yE, 0), sOff(0, southFront ? 1 : -1, 64), lenPL(W - 160) + U + ' (między słupkami)'); dim(T(xE, D - 80, 0), T(xE, 80, 0), sOff(eastFront ? 1 : -1, 0, 64), lenPL(D - 160) + U + ' (między słupkami)'); }
+    dim(T(0, yE, 0), T(W, yE, 0), sOff(0, southFront ? 1 : -1, oT), lenPL(W) + U);
+    dim(T(xE, D, 0), T(xE, 0, 0), sOff(eastFront ? 1 : -1, 0, oT), lenPL(D) + U);
     const lc = [[0, 0], [W, 0], [W, D], [0, D]].reduce((b2, c2) => P(c2[0], c2[1], 0)[0] < P(b2[0], b2[1], 0)[0] ? c2 : b2);
     dim(T(lc[0], lc[1], 0), T(lc[0], lc[1], H), [-70, 0], lenPL(H) + U);
     if (m === 'arc' && arcRad > 0) {          // promień: od środka łuku do jego punktu, na narożniku najbliżej widza
